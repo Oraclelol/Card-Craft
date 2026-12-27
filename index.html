@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Card Craft">
+<meta name="theme-color" content="#0b1a12">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Card Craft</title>
+<meta name="claude:search" content="A single-player card dungeon crawler played with a pixel-art fantasy deck. Equip diamond weapons, drink heart potions and fight club and spade monsters dealt four at a time, stacking slain enemies on weapons like solitaire columns. Standard and Hard Core modes, with spotlighted boss cards and boss abilities. Dark green felt table with gold trim, drag-and-drop combat, sound effects and score tracking, in PC or phone layouts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--felt:#173326;--felt2:#0c1d15;--wood:#2b190e;--gold:#e2b052;--gold2:#8a6326;--ink:#f4ead3;--mut:#b9b098;--blood:#e0483b;--heal:#5fd38a;--cw:100px;--ch:217px;--pw:100px;--ph:217px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--felt2);color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.05}
+button{font:600 15px "Alegreya Sans",sans-serif;color:var(--ink);background:linear-gradient(#4a3320,#2c1c10);border:1px solid var(--gold2);border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff22,0 2px 0 #0008}
+button:hover:not(:disabled){border-color:var(--gold);color:#fff}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.gold{background:linear-gradient(#f0c869,#b9852e);color:#2a1606;border-color:#ffe3a0}
+button.red{background:linear-gradient(#b3372c,#6e1a13);border-color:#ff8a7c}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{overscroll-behavior:none}
+</style>
+</head>
+<body>
+
+<style>
+#app{height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,var(--felt) 0%,#11261c 60%,var(--felt2) 100%);box-shadow:inset 0 0 0 6px var(--wood),inset 0 0 0 8px var(--gold2),inset 0 0 120px #000a}
+#bar{display:flex;align-items:center;gap:14px;padding:12px 22px 6px;flex-wrap:wrap}
+#bar h1{font-size:22px;color:var(--gold);text-shadow:0 2px 0 #000;margin-right:auto;letter-spacing:.02em}
+.stat{font-family:Cinzel,serif;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:18px}
+.ico{padding:8px 10px}
+.ico svg{width:20px;height:20px;display:block;fill:currentColor}
+.rbtn{display:flex;align-items:center;gap:6px}
+.rbtn svg{width:18px;height:18px;fill:currentColor}
+.chip.tut{background:#14456a;border-color:#6bb8ff;color:#d4ecff}
+.chip{font:700 12px Cinzel,serif;padding:4px 10px;border-radius:20px;border:1px solid var(--gold2);color:var(--mut)}
+.chip.hc{background:#6e1a13;border-color:#ff8a7c;color:#ffd9d3}
+</style>
+<div id="app">
+<header id="bar">
+  <h1 data-t="title">Card Craft</h1>
+  <span class="chip" id="diffChip"></span>
+  <span class="stat"><i data-t="turn" style="font-style:normal">Turn</i> <b id="turn">1</b></span>
+  <span class="stat"><i data-t="score" style="font-style:normal">Score</i> <b id="score">0</b></span>
+  <button id="mulBtn" title="Return all four cards to the bottom of the deck and deal four new ones">Mulligan</button>
+  <button id="sndBtn" class="ico" aria-label="Toggle sound"></button>
+  <button id="restartBtn" class="rbtn" title="Restart with a new shuffle"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 11-5 5H5a7 7 0 107-7z"/></svg><span data-t="restart">Restart</span></button>
+  <button id="menuBtn" data-t="menu">Menu</button>
+</header>
+
+<style>
+#table{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:". wrow ." "grave field deck" "hud hud hud";align-content:center;gap:14px 26px;padding:6px 26px 18px}
+.lbl{font:600 12px Cinzel,serif;letter-spacing:.06em;color:var(--gold);opacity:.85;margin-bottom:6px;text-align:center}
+#wrow{grid-area:wrow;position:relative;background:#0006;border:1px solid #e2b05233;border-radius:14px;padding:8px 12px 10px;transition:background .15s,box-shadow .15s,border-color .15s}
+#wmsg{position:absolute;left:50%;bottom:12px;translate:-50% 0;z-index:45;max-width:92%;text-align:center;font-weight:700;font-size:16px;padding:8px 16px;border-radius:24px;background:#000d;border:1px solid var(--gold);color:var(--gold);pointer-events:none;opacity:0;transition:opacity .15s}
+body.dragging #wmsg:not(:empty){opacity:.85}
+.zok{border-color:var(--heal)!important;box-shadow:0 0 0 3px var(--heal),0 0 28px #5fd38a88!important;background:#5fd38a18!important}
+.zok #wmsg,#wrow.zok #wmsg{opacity:1;border-color:var(--heal);color:#b8ffd0}
+.zno{border-color:var(--blood)!important;box-shadow:0 0 0 3px var(--blood)!important;background:#e0483b18!important}
+#wrow.zno #wmsg{opacity:1;border-color:var(--blood);color:#ffb3a8}
+body.drag-heart #grave .box,body.drag-heart #hp,body.drag-weapon #wrow,body.drag-enemy #wrow,body.drag-heart #wrow{border-style:dashed;border-color:var(--gold)}
+#grave .box .trash{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mut);font:700 13px Cinzel,serif;text-align:center;padding:6px}
+#grave .box .trash svg{width:42%;max-width:48px;fill:currentColor;opacity:.75}
+#grave .box .drop{position:absolute;left:50%;bottom:10px;translate:-50% 0;z-index:5;background:#000d;border:1px solid var(--blood);color:#ffb3a8;font:700 12px Cinzel,serif;padding:3px 8px;border-radius:12px;white-space:nowrap;display:none}
+body.drag-heart #grave .box .drop{display:block}
+#weapons{display:flex;gap:14px;overflow:auto;height:calc(var(--ch)*1.75 + 24px);padding:2px 4px;scrollbar-color:var(--gold2) transparent}
+#fists{position:absolute;right:12px;top:30px;bottom:12px;width:max(84px,calc(var(--cw)*.72));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:2px dashed #ffffff26;border-radius:12px;background:#ffffff06;color:#8a8a8a;font:700 12px Cinzel,serif;letter-spacing:.06em;text-align:center;transition:border-color .15s,background .15s,color .15s,box-shadow .15s;z-index:5}
+#fists svg{width:46%;max-width:54px;fill:none;stroke:#8a8a8a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s}
+body.drag-enemy #fists{border-color:#ffffff55;color:#cfcfcf}body.drag-enemy #fists svg{stroke:#cfcfcf}
+#fists.zok{color:#b8ffd0}#fists.zok svg{stroke:#b8ffd0}#fists.zno{color:#ffb3a8}#fists.zno svg{stroke:#ffb3a8}
+#weapons{margin-right:calc(max(84px,calc(var(--cw)*.72)) + 14px)}
+.phone #fists{width:58px;right:8px;font-size:9px}.phone #weapons{margin-right:68px}
+#weapons .empty{margin:auto;color:var(--mut);font-style:italic;text-align:center}
+.wcol{flex:none;width:var(--cw);display:flex;flex-direction:column;align-items:center}
+.wcol .cap{font-size:12px;color:var(--mut);height:20px;white-space:nowrap;max-width:var(--cw);overflow:hidden;text-overflow:ellipsis;text-align:center}
+.wcol .cap b{color:var(--gold)}
+.wstack{position:relative;width:var(--cw);flex:1;border-radius:10px;transition:box-shadow .15s,background .15s}
+.wstack .card{position:absolute;left:0}
+.wstack.ok{box-shadow:0 0 0 3px var(--heal),0 0 24px var(--heal);background:#5fd38a22}
+.wstack.no{box-shadow:0 0 0 3px var(--blood);background:#e0483b22}
+#field{grid-area:field;display:flex;justify-content:center;gap:18px}
+.slot{width:var(--cw);height:var(--ch);border-radius:10px;border:2px dashed #e2b05233;position:relative}
+.pile{display:flex;flex-direction:column;align-items:center}
+.pile .box{position:relative;width:var(--pw);height:var(--ph);border-radius:10px;border:2px solid #e2b05233;background:#0004}
+.pile .cnt{font:600 13px Cinzel,serif;color:var(--mut);margin-top:6px;text-align:center}
+#grave{grid-area:grave}
+#grave .card{width:var(--pw);height:var(--ph);position:absolute;inset:0;filter:grayscale(.55) brightness(.75)}
+#grave .box{transition:box-shadow .15s,background .15s}
+#deck{grid-area:deck}
+#deck .box{cursor:pointer;border:0;background:none}
+#deck .back,#deck .stk{position:absolute;inset:0;border-radius:10px}
+#deck.ready .box{animation:glow 1.6s ease-in-out infinite}
+#deck.wait .box{filter:brightness(.65)}
+#deck .tag{position:absolute;left:50%;bottom:14px;translate:-50% 0;background:#000c;border:1px solid var(--gold);color:var(--gold);font:700 13px Cinzel,serif;padding:4px 10px;border-radius:20px;white-space:nowrap;pointer-events:none}
+#deck.wait .tag{border-color:#fff3;color:var(--mut)}
+@keyframes glow{50%{box-shadow:0 0 0 3px var(--gold),0 0 28px var(--gold);border-radius:10px}}
+</style>
+<main id="table">
+  <section id="wrow"><div class="lbl" data-t="equipped">Equipped weapons</div><div id="weapons"></div><div id="fists"><svg viewBox="0 0 24 24"><path d="M14.5 3.5 20.5 3.5 20.5 9.5 10 20 4 14z"/><path d="M8 12l4 4M5.5 15.5l-2 2 3 3 2-2M3.5 20.5l-1 1"/></svg><span data-t="bareHands">Bare hands</span></div><div id="wmsg"></div></section>
+  <div id="grave" class="pile"><div class="lbl" data-t="discardPile">Discard pile</div><div class="box"></div><div class="cnt"></div></div>
+  <div id="field"></div>
+  <div id="deck" class="pile"><div class="lbl" data-t="deck">Deck</div><div class="box" role="button" tabindex="0" aria-label="Deck"></div><div class="cnt"></div></div>
+
+<style>
+#hud{grid-area:hud;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
+.hp{display:flex;align-items:center;gap:14px;padding:12px 24px;background:#000a;border:2px solid #e0483b88;border-radius:44px;box-shadow:0 0 24px #e0483b33;transition:box-shadow .15s,border-color .15s,background .15s}
+.hp .hl{font:800 14px Cinzel,serif;color:#ffb3a8;letter-spacing:.08em}
+.hp svg{width:42px;height:42px;fill:var(--blood);filter:drop-shadow(0 0 6px #e0483b88)}
+.pips{display:flex;gap:4px}
+.pip{width:34px;height:26px;border-radius:6px;background:#ffffff12;border:1px solid #ffffff22;transition:background .35s,box-shadow .35s}
+.pip.on{background:linear-gradient(#ff7466,#b3271c);border-color:#ff9a8e;box-shadow:0 0 6px #e0483b77}
+.pip.on.loss{background:linear-gradient(#5a1712,#2a0806);border-color:#e0483b;box-shadow:none;animation:loss .6s ease-in-out infinite alternate}
+@keyframes loss{to{opacity:.45}}
+.hp.glow .pip.on{background:linear-gradient(#8ff2b0,#2a9d5c);border-color:#b8ffd0;box-shadow:0 0 10px var(--heal)}
+.hp.low svg{animation:beat .8s infinite}
+@keyframes beat{30%{scale:1.25}}
+.hpn{font:800 32px Cinzel,serif;min-width:92px;color:#fff;text-shadow:0 2px 0 #000}
+.pip.gain{background:linear-gradient(#8ff2b0,#2a9d5c);border-color:#b8ffd0;box-shadow:0 0 10px var(--heal);animation:loss .6s ease-in-out infinite alternate}
+.acts{display:flex;align-items:center;gap:10px;color:var(--mut);font:600 14px Cinzel,serif}
+.apip{width:14px;height:14px;transform:rotate(45deg);border:1px solid var(--gold2);background:#0006;transition:background .2s}
+.apip.on{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.acts small{font-family:"Alegreya Sans";font-size:14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.status:empty{display:none}
+.st{font-size:13px;font-weight:700;padding:4px 10px;border-radius:20px;background:#0008;border:1px solid}
+.st.bad{border-color:#c06bff;color:#e2c2ff}.st.good{border-color:var(--heal);color:#b8ffd0}.st.gold{border-color:var(--gold);color:var(--gold)}
+</style>
+  <div id="hud">
+    <div class="hp" id="hp"><span class="hl" data-t="health">Health</span><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.8 1.2 5.4 3 1.6-1.8 3.3-3 5.4-3 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg><div class="pips" id="pips"></div><span class="hpn" id="hpn">10/10</span></div>
+    <div class="boons" id="boons"></div>
+    <div class="acts" id="acts"></div>
+    <div class="status" id="status"></div>
+  </div>
+</main>
+</div>
+
+<style>
+.card{width:var(--cw);height:var(--ch);position:relative;perspective:900px;transform-origin:0 0;border-radius:10px;transition:translate .15s,filter .15s}
+.flip{position:absolute;inset:0;transform-style:preserve-3d}
+.face,.back{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.face{background:#f3ead8 center/100% 100% no-repeat;image-rendering:auto;box-shadow:0 0 0 2px #1a120b,0 6px 14px #0009}
+.back{transform:rotateY(180deg)}
+.back,#deck .back,.cardback{background:radial-gradient(circle at 50% 50%,#e2b052 0 9%,transparent 10%),repeating-linear-gradient(45deg,#5a1410 0 10px,#6e1b15 10px 20px),repeating-linear-gradient(-45deg,#0000 0 10px,#0003 10px 20px);box-shadow:0 0 0 2px #1a120b,inset 0 0 0 5px #3a0d0a,inset 0 0 0 7px var(--gold),0 6px 14px #0009}
+#field .card{cursor:pointer}
+#field .card.enemy{touch-action:none;cursor:grab}
+#field .card{touch-action:none;cursor:grab}
+.pc #field .card:hover{translate:0 -8px;filter:brightness(1.08)}
+.card.dragging{z-index:50;cursor:grabbing;pointer-events:none;filter:drop-shadow(0 18px 18px #000c)}
+#field .card.heart .face{box-shadow:0 0 0 2px #1a120b,0 0 0 4px #e0483b55,0 6px 14px #0009}
+#field .card.weapon .face{box-shadow:0 0 0 2px #1a120b,0 0 0 4px #e2b05255,0 6px 14px #0009}
+.card.boss .face{box-shadow:0 0 0 2px #1a120b,0 0 0 4px #e2b052aa,0 0 18px #e2b05277,0 6px 14px #0009}
+.card.special .face{box-shadow:0 0 0 2px #1a120b,0 0 0 4px #ffe3a0,0 0 16px #ffd36a,0 6px 14px #0009}
+.card .rk{position:absolute;left:2.5%;top:2.3%;width:27.5%;height:13.85%;z-index:2;pointer-events:none;background:none!important}
+.card .rk::before,.card .rk::after{content:'';position:absolute}
+.card .rk::before{inset:-14% -16%;background:var(--cb,#f3ead8);-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(transparent,#000 22%,#000 78%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-composite:intersect}
+.card .rk::after{inset:0;background:inherit;background-image:var(--g);background-size:100% 100%;background-repeat:no-repeat}
+.pip{position:relative}
+.pip.sh::after{content:'';position:absolute;inset:-3px;border-radius:7px;background:linear-gradient(#e8f6ff77,#6bb8ff55);border:2px solid #d4efff;box-shadow:0 0 8px #6bb8ffaa,inset 0 0 6px #ffffff88;transition:opacity .25s}
+.pip.sh.shloss::after{animation:shl .6s ease-in-out infinite alternate}
+@keyframes shl{from{opacity:.55}to{opacity:.08}}
+.st.sh{border-color:#6bb8ff;color:#d4efff}
+.card.buffed .face{box-shadow:0 0 0 2px #1a120b,0 0 0 4px #7dff6aaa,0 0 16px #7dff6a88,0 6px 14px #0009}
+.card.dshield .face{box-shadow:0 0 0 2px #1a120b,0 0 0 5px #ffe3a0,0 0 30px #ffd36a,0 6px 14px #0009;filter:brightness(1.08)}
+.th-sc .card .rk::after{background-size:100% 100%}
+.th-sc .card .rk::before{inset:0;-webkit-mask:none;mask:none;border-radius:2px}
+.th-sc .c-CJ .rk,.th-sc .c-SJ .rk{height:13.8%!important}
+.th-sc .c-CJ .rk::after,.th-sc .c-SJ .rk::after{bottom:auto;height:81.2%}
+.th-mu .card .rk::after{background-size:100% 100%}
+.th-mu .card .rk::before{inset:0;-webkit-mask:none;mask:none;border-radius:2px}
+.th-mu .c-CJ .rk,.th-mu .c-SJ .rk{height:13.8%!important}
+.th-mu .c-CJ .rk::after,.th-mu .c-SJ .rk::after{bottom:auto;height:81.2%}
+#start .choice.scb.mub{background:linear-gradient(#11706c,#06383a)}
+.scmenu.mumenu{background:linear-gradient(#11706c,#06383a)}
+#start .choice.scb.sgb{background:linear-gradient(#27325e,#0b1026);border-color:#9cc8ff}
+#start .choice.scb.sgb b{color:#cfe6ff}
+.scmenu.sgmenu{background:linear-gradient(#27325e,#0b1026);border-color:#9cc8ff}
+.th-sg .card{--cb:var(--sgcb)}
+.th-sg .card .rk{left:3%;top:2.4%;width:28%;height:11.2%}
+.th-sg .card .rk::after{background-size:100% 100%}
+.th-sg .card .rk::before{inset:0;-webkit-mask:none;mask:none;border-radius:2px}
+.th-sg .c-CJ .rk,.th-sg .c-SJ .rk{height:13.8%!important}
+.th-sg .c-CJ .rk::after,.th-sg .c-SJ .rk::after{bottom:auto;height:81.2%}
+.sg2 #grave{grid-area:deck}.sg2 #deck{grid-area:grave}
+#field .slot.lks{margin-left:14px;border-color:#9cc8ff66;box-shadow:0 0 26px #5ea8ff44}
+#field .slot.lks .card .face{box-shadow:0 0 0 2px #0b1026,0 0 0 4px #9cc8ff,0 0 26px #5ea8ffaa,0 6px 14px #0009}
+.card.item .face{box-shadow:0 0 0 2px #1a120b,0 0 0 4px #9cc8ff88,0 0 14px #9cc8ff66,0 6px 14px #0009}
+.card.weak .face{filter:saturate(.75)}
+.boons{display:flex;gap:6px;align-items:center}
+.boons:empty{display:none}
+.boon{width:40px;height:40px;border-radius:50%;border:2px solid var(--gold);background-size:260%;background-position:50% 88%;box-shadow:0 0 10px #e2b05288;cursor:help}
+.phone .boon{width:30px;height:30px}
+.card.boonw .face{box-shadow:0 0 0 2px #1a120b,0 0 0 4px #ffd36a,0 0 18px #ffd36a,0 6px 14px #0009}
+.phone #field .slot.lks{margin-left:4px}
+.card.egg .face{box-shadow:0 0 0 2px #1a120b,0 0 0 4px #2fd1b8,0 0 18px #2fd1b888,0 6px 14px #0009}
+.card.zok .face{box-shadow:0 0 0 2px #1a120b,0 0 0 5px #ffd36a,0 0 30px #ffd36a!important}
+.wstack.minion::after{content:attr(data-st);position:absolute;left:50%;top:30%;translate:-50% 0;z-index:40;font:800 13px Cinzel,serif;padding:4px 10px;border-radius:14px;background:#000d;white-space:nowrap;color:#9ff5e6;border:1px solid #2fd1b8}
+.wstack.minion .card .face{filter:drop-shadow(0 0 8px #ffd36a)}
+.wstack.hexw::after{color:#9ff5e6;border-color:#2fd1b8}
+.wcol .cap .mc{color:#9ff5e6}
+#peek .panel{position:relative;max-width:640px}
+#peekC{display:flex;gap:14px;justify-content:center;margin:16px 0 4px}
+#peekC .card{pointer-events:none;flex:none}
+#peek .spx{position:absolute;right:10px;top:10px;width:44px;height:44px;min-height:44px;padding:10px;border-radius:50%;background:#000c;border:2px solid var(--gold);cursor:pointer}
+#peek .spx svg{width:100%;height:100%;fill:none;stroke:var(--gold);stroke-width:3;stroke-linecap:round}
+#peek .spx:hover{background:var(--gold2)}
+.gcard{width:var(--cw);height:var(--ch);border-radius:10px;background:url("") center/100% 100%;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px solid #9cc8ff;box-shadow:0 0 18px #5ea8ff66;transition:transform .15s}
+.gcard:hover{transform:translateY(-6px)}
+.gcard span{font:800 54px Cinzel,serif;color:#cfe6ff;text-shadow:0 2px 0 #000}
+.gcard.open{cursor:default;background:#0b1026!important}.gcard.open b{font:800 40px Cinzel,serif}.gcard.open small{color:var(--mut);font-size:13px;padding:0 6px;text-align:center}
+.gcard.stone b{color:#cfe6ff}.gcard.potion b{color:#7dff6a}.gcard.curse b{color:#ff6a5a}.gcard.no{opacity:.45}.gcard.pick{box-shadow:0 0 0 3px var(--gold),0 0 30px #ffd36a}
+#start .choice.scb{flex-direction:row;align-items:center;gap:12px;background:linear-gradient(#6e1a13,#3a0a07);border-color:#e2b052}
+#start .choice.scb img{height:96px;width:auto;flex:none;border-radius:6px;box-shadow:0 0 0 1px #000}
+#start .choice.scb .sct{display:flex;flex-direction:column;gap:4px}
+#start .choice.scb b{color:#ffe3a0}
+.scmenu{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#6e1a13,#3a0a07);border-color:#e2b052}
+.scmenu img{height:34px;width:auto;flex:none;border-radius:3px}
+.card.sundered .face{box-shadow:0 0 0 2px #1a120b,0 0 0 4px #6bb8ffaa,0 0 16px #6bb8ff88,0 6px 14px #0009}
+.card{container-type:inline-size}
+.card .vt{position:absolute;left:27%;top:3.6%;z-index:3;display:flex;align-items:center;gap:2cqw;font:800 15cqw/1 Georgia,serif;color:#1c1410;background:var(--cb,#f3ead8);padding:1cqw 2cqw;border-radius:2cqw;pointer-events:none;white-space:nowrap}
+.card .vt b{color:#d6281c;font-size:18cqw;text-shadow:0 0 1px #fff}
+.card .val{position:absolute;right:5px;bottom:5px;z-index:2;font:800 15px Cinzel,serif;padding:2px 8px;border-radius:12px;background:#000d;border:1px solid;pointer-events:none}
+.card .val.down{color:#9fd4ff;border-color:#6bb8ff}.card .val.up{color:#ff9a8e;border-color:var(--blood)}.card .val.sp{color:#ffe3a0;border-color:var(--gold);font:700 11px "Alegreya Sans",sans-serif}
+.wstack.frozen .card:last-child .face,.wstack.frozen .card:first-child .face{filter:saturate(.4) brightness(1.1) hue-rotate(160deg)}
+.wstack.frozen::after,.wstack.charm::after{content:attr(data-st);position:absolute;left:50%;top:30%;translate:-50% 0;z-index:40;font:800 13px Cinzel,serif;padding:4px 10px;border-radius:14px;background:#000d;white-space:nowrap}
+.wstack.frozen::after{color:#bfe6ff;border:1px solid #6bb8ff}
+.wstack.charm::after{color:#ffc2f0;border:1px solid #ff6bd6}
+.wstack.charm .card .face{filter:sepia(.3) saturate(1.4) hue-rotate(-40deg)}
+.wcol.special .cap{color:#ffe3a0}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:#050a07cc;backdrop-filter:blur(3px);padding:16px}
+.ov.show{display:flex;animation:fadein .25s}
+@keyframes fadein{from{opacity:0}}
+.panel{background:linear-gradient(#2c1d12,#1b120b);border:2px solid var(--gold2);border-radius:16px;box-shadow:0 0 0 4px #0008,0 30px 80px #000;padding:26px;max-width:560px;width:100%;max-height:92vh;overflow:auto;text-align:center}
+.panel h2{color:var(--gold);font-size:34px;margin-bottom:10px}
+.panel .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+#start{background:radial-gradient(ellipse at 50% 30%,#1d3d2c,#07110c);backdrop-filter:none;flex-direction:column;gap:10px;text-align:center;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#start>*{flex-shrink:0}#start>:first-child{margin-top:auto}#start>:last-child{margin-bottom:auto}
+#start .hcsub{font:700 15px Cinzel,serif;color:#ffb3a8;letter-spacing:.08em;width:100%;margin-bottom:-2px}
+#start h2{font:800 clamp(34px,7vw,64px)/1 Cinzel,serif;color:var(--gold);text-shadow:0 3px 0 #000,0 0 30px #e2b05244}
+#start p{color:var(--mut);margin:0 0 6px;font-size:18px}
+.fan{position:relative;height:clamp(170px,30vh,280px);width:min(560px,90vw);margin:10px 0 calc(clamp(170px,30vh,280px)*.22)}
+.fan div{position:absolute;bottom:0;left:50%;width:calc(clamp(170px,30vh,280px)*.46);height:100%;border-radius:10px;background:center/100% 100%;box-shadow:0 0 0 2px #1a120b,0 12px 30px #000;transform-origin:50% 120%}
+#start .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#start button{font-size:18px;padding:14px 26px;min-height:52px}
+#start .choice{display:flex;flex-direction:column;gap:4px;width:min(260px,80vw);padding:16px 18px;text-align:left}
+#start .choice b{font:800 22px Cinzel,serif;color:var(--gold)}
+#start .choice span{font-size:15px;font-weight:500;color:var(--mut)}
+#start .choice.hc{background:linear-gradient(#5a1712,#2a0806);border-color:#ff8a7c}
+#start .choice.hc b{color:#ffb3a8}
+#start .choice.tut{background:linear-gradient(#1d4f78,#0c2740);border-color:#6bb8ff}
+#start .choice.tut b{color:#bfe3ff}
+#start .lang{display:flex;margin-top:14px;border:1px solid var(--gold2);border-radius:24px;overflow:hidden}
+#start .lang button{min-height:40px;padding:6px 18px;font:800 15px Cinzel,serif;border:0;border-radius:0;background:#0006;color:var(--mut);box-shadow:none}
+#start .lang button.on{background:linear-gradient(#f0c869,#b9852e);color:#2a1606}
+.rules{text-align:left;font-size:16px}
+.rules h3{color:var(--gold);font-size:17px;margin:16px 0 6px}
+.rules ul{margin:0;padding-left:20px}
+.rules li{margin:4px 0}
+.rules .s{font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.stats div{background:#0005;border:1px solid #e2b05233;border-radius:10px;padding:10px}
+.stats b{display:block;font:800 26px Cinzel,serif;color:var(--ink)}
+.stats span{font-size:13px;color:var(--mut)}
+#end.lose h2{color:var(--blood);font-size:46px}
+#end.win h2{color:var(--gold);font-size:46px}
+#pop{position:fixed;z-index:90;display:none;width:250px;background:linear-gradient(#2c1d12,#1b120b);border:2px solid var(--gold2);border-radius:12px;padding:14px;box-shadow:0 18px 50px #000c;animation:pop .16s ease-out}
+#pop.show{display:block}
+@keyframes pop{from{opacity:0;scale:.92}}
+#pop h3{font-size:17px;color:var(--gold)}
+#pop p{margin:6px 0 10px;color:var(--mut);font-size:14px}
+#pop .bts{display:grid;gap:8px}
+#pop .warn{color:#ff9a8e;font-weight:700}
+#pop.info{width:290px}#pop .ab{display:block;margin-top:6px;color:#ffe3a0}#pop .ab b{color:#ffd36a}
+.card,#weapons .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#coach{position:fixed;right:44px;top:84px;z-index:87;width:min(460px,94vw);background:linear-gradient(#173a57,#0c2134);border:2px solid #6bb8ff;border-radius:14px;padding:14px 18px;box-shadow:0 18px 50px #000c;display:none;pointer-events:none}
+#coach.show{display:block;animation:fadein .3s}
+#coach small{font:700 12px Cinzel,serif;color:#9fd4ff;letter-spacing:.08em}
+#coach p{margin:4px 0 0;font-size:17px;line-height:1.4;color:#f2f8ff}
+#coach p b{color:var(--gold)}
+#coach .cb{display:flex;gap:8px;margin-top:10px;justify-content:flex-end}
+#coach .cb button{pointer-events:auto;min-height:36px;padding:6px 14px}
+.tut-hl{animation:tuthl 1.1s ease-in-out infinite!important;border-radius:12px}
+@keyframes tuthl{50%{box-shadow:0 0 0 4px #6bb8ff,0 0 30px #6bb8ff}}
+.ghost{position:fixed;z-index:86;pointer-events:none;opacity:0}
+#toast{position:fixed;top:70px;left:50%;translate:-50% 0;z-index:95;background:#000d;border:1px solid var(--gold2);color:var(--ink);padding:10px 18px;border-radius:30px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:80;opacity:0}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:85}
+.float{position:absolute;font:800 34px Cinzel,serif;text-shadow:0 3px 0 #000,0 0 12px #000;translate:-50% -50%;white-space:nowrap}
+.float.dmg{color:#ff5a4c}.float.heal{color:#7dffaa}.float.blk{color:#cfe3ff;font-size:24px}
+.bigx{position:fixed;left:50%;top:50%;width:min(42vmin,300px);height:min(42vmin,300px);pointer-events:none;z-index:96}
+.bigx svg{width:100%;height:100%;overflow:visible}
+.bigx path{fill:none;stroke:#e0483b;stroke-width:16;stroke-linecap:round;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 18px #e0483baa)}
+.spark{position:absolute;width:8px;height:8px;border-radius:50%;background:#b8ffd0;box-shadow:0 0 10px #5fd38a}
+.spark.fire{background:#ffb347;box-shadow:0 0 10px #ff6a1a}
+#spot{position:fixed;inset:0;z-index:88;display:none;cursor:pointer;background:radial-gradient(circle at var(--x) var(--y),transparent calc(var(--r)*.85),#000000e0 calc(var(--r)*1.7))}
+#spot.show{display:block;animation:fadein .35s}
+#spot.ev{background:radial-gradient(ellipse at 50% 30%,#000000b0,#000000e8)}#spot.ev .rays{display:none}
+#spot .rays{position:absolute;left:var(--x);top:var(--y);width:calc(var(--r)*4);height:calc(var(--r)*4);translate:-50% -50%;border-radius:50%;background:repeating-conic-gradient(#e2b05255 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,transparent 26%,#000 34%,transparent 70%);mask:radial-gradient(circle,transparent 26%,#000 34%,transparent 70%);animation:spin 9s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+#spot .ban{position:absolute;left:50%;top:9%;translate:-50% 0;width:min(560px,92vw);text-align:center;display:flex;flex-direction:column;gap:6px;animation:banin .5s cubic-bezier(.2,1.3,.4,1)}
+@keyframes banin{from{opacity:0;translate:-50% -30px}}
+#spot .ban small{font:700 14px Cinzel,serif;color:var(--mut);letter-spacing:.1em}
+#spot .ban b{font:800 clamp(34px,6vw,58px)/1 Cinzel,serif;color:var(--gold);text-shadow:0 3px 0 #000,0 0 30px #e2b05288}
+#spot .ban span{font-size:18px;color:#ffd9d3;background:#000a;border:1px solid #ff8a7c;border-radius:10px;padding:8px 14px;margin:6px auto 0}
+#spot .ban span:empty{display:none}
+#spot{cursor:default}
+#spot .ban{pointer-events:auto;padding-bottom:58px}
+#spot .spx{position:absolute;right:6px;bottom:4px;width:48px;height:48px;min-height:48px;padding:10px;border-radius:50%;background:#000c;border:2px solid var(--gold);cursor:pointer}
+#spot .spx svg{width:100%;height:100%;fill:none;stroke:var(--gold);stroke-width:3;stroke-linecap:round}
+#spot .spx:hover{background:var(--gold2)}
+#spot .ban small.sp{color:#ffe3a0}
+.spotlit{z-index:89}
+</style>
+<div class="ov show" id="start">
+  <h2 data-t="title">Card Craft</h2>
+  <div class="fan" id="fan"></div>
+  <div class="row" id="stepDev"><button class="gold" data-mode="pc" data-t="playPC">Play on PC</button><button class="gold" data-mode="phone" data-t="playPhone">Play on Phone/Tablet</button></div>
+  <div class="row" id="stepDiff" hidden>
+    <button class="choice tut" data-diff="tut"><b data-t="tutB">Tutorial</b><span data-t="tutS"></span></button>
+    <button class="choice" data-diff="std"><b data-t="stdB">Standard</b><span data-t="stdS"></span></button>
+    <button class="choice hc" id="hcGroup"><b data-t="hcB">Hard Core</b><span data-t="hcS"></span></button>
+  </div>
+  <div class="row" id="stepHc" hidden>
+    <div class="hcsub" data-t="hcPick">Choose a Hard Core deck</div>
+    <button class="choice hc" data-diff="hc"><b data-t="hmB">Hard Mode</b><span data-t="hmS"></span></button>
+    <button class="choice scb" data-diff="sc"><img class="scimg" alt=""><span class="sct"><b data-t="scB">Scarlet Crusade</b><span data-t="scS"></span></span></button>
+    <button class="choice scb mub" data-diff="mu"><img class="muimg" alt=""><span class="sct"><b data-t="muB">Murloc Horde</b><span data-t="muS"></span></span></button>
+    <button class="choice scb sgb" data-diff="sg"><img class="sgimg" alt=""><span class="sct"><b data-t="sgB">The Scourge</b><span data-t="sgS"></span></span></button>
+  </div>
+  <div class="row"><button id="startBack" hidden data-t="back">Back</button><button id="startRules" data-t="howto">How to play</button></div>
+  <div class="lang"><button data-lang="en">EN</button><button data-lang="es">SP</button></div>
+</div>
+<div class="ov" id="rules"><div class="panel rules">
+  <h2 style="text-align:center" data-t="howto">How to play</h2>
+  <div data-th="rulesBody"></div><ul id="hcRules"></ul>
+  <h3 data-t="scB" style="color:var(--gold);font-size:17px;margin:16px 0 6px">Scarlet Crusade</h3><ul id="scRules"></ul>
+  <h3 data-t="muB" style="color:var(--gold);font-size:17px;margin:16px 0 6px">Murloc Horde</h3><ul id="muRules"></ul>
+  <h3 data-t="sgB" style="color:var(--gold);font-size:17px;margin:16px 0 6px">The Scourge</h3><ul id="sgRules"></ul>
+  <div class="row"><button class="gold" id="rulesClose" data-t="gotIt">Got it</button></div>
+</div></div>
+<div class="ov" id="menu"><div class="panel">
+  <h2 data-t="menu">Menu</h2>
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <button class="gold" id="mResume" data-t="resume">Resume</button>
+    <button id="mRestart" data-t="restartNew">Restart (new shuffle)</button>
+    <button id="mStd" data-t="newStd">New Standard game</button>
+    <button class="red" id="mHc" data-t="newHc">New Hard Core game</button>
+    <button class="scmenu" id="mSc"><img class="scimg" alt=""><span data-t="newSc">New Scarlet Crusade game</span></button>
+    <button class="scmenu mumenu" id="mMu"><img class="muimg" alt=""><span data-t="newMu">New Murloc Horde game</span></button>
+    <button class="scmenu sgmenu" id="mSg"><img class="sgimg" alt=""><span data-t="newSg">New Scourge game</span></button>
+    <button id="mTut" data-t="tutB">Tutorial</button>
+    <button id="mRules" data-t="howto">How to play</button>
+    <button id="mSound">Sound: on</button>
+    <button id="mMode">Switch to phone layout</button>
+    <button id="mLang" data-t="langBtn">Language: English</button>
+  </div>
+  <p style="color:var(--mut);margin:14px 0 0" data-th="bestLine"></p>
+</div></div>
+<div class="ov" id="end"><div class="panel">
+  <h2 id="endT">Game over</h2>
+  <p id="endP" style="color:var(--mut);margin:0"></p>
+  <div class="stats" id="endS"></div>
+  <div class="row"><button class="gold" id="retry" data-t="retry">Retry</button><button id="endMenu" data-t="homeB">Main menu</button></div>
+</div></div>
+<div id="spot"><div class="rays"></div><div class="ban"><small id="spotSub"></small><b id="spotName"></b><span id="spotFx"></span><button class="spx" id="spotX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></div>
+<div id="coach"><small id="coachN"></small><p id="coachT"></p><div class="cb"><button class="gold" id="coachNext">Next</button><button id="coachSkip" data-t="skipTut">Skip tutorial</button></div></div>
+<div class="ov" id="peek"><div class="panel"><button class="spx" id="peekX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><h2 id="peekT"></h2><p id="peekP" style="color:var(--mut);margin:0"></p><div id="peekC"></div></div></div>
+<div class="ov" id="tutEnd"><div class="panel">
+  <h2 data-t="readyT">Now you are ready!</h2>
+  <p style="color:var(--mut);margin:0 0 4px" data-t="readyP">You know how to equip, attack, chain weapons, heal and discard. Time for a real match with a fresh shuffle.</p>
+  <div class="row"><button class="gold" id="goStd" data-t="goStd">Start a Standard match</button><button class="red" id="goHc" data-t="goHc">Start a Hard Core match</button></div>
+</div></div>
+<div id="pop"></div>
+<div id="toast"></div>
+<div id="vig"></div>
+<div id="fx"></div>
+
+<style>
+/* phone / tablet layout */
+.phone #bar{padding:10px 12px 4px;gap:8px}
+.phone #bar h1{font-size:16px;flex-basis:100%;text-align:center;margin:0}
+.phone #bar .stat{font-size:13px;margin-right:auto}
+.phone #bar .stat:first-of-type{margin-right:0}
+.phone #bar button{padding:8px 12px;font-size:14px}
+.phone #table{grid-template-areas:"wrow wrow wrow" "field field field" "grave hud deck";gap:10px 10px;padding:4px 12px 14px;align-content:start}
+.phone #weapons{height:calc(var(--ch)*1.5 + 24px);gap:10px}
+.phone #field{gap:8px}
+.phone #hud{flex-direction:column;gap:10px;align-self:center}
+.phone .hp{padding:8px 10px;gap:6px;flex-wrap:wrap;justify-content:center;border-radius:18px}
+.phone .hp .hl{display:none}
+.phone .hp svg{width:26px;height:26px}
+.phone .pip{width:15px;height:22px;border-radius:4px}
+.phone .pips{gap:3px}
+.phone .hpn{font-size:22px;min-width:0}
+.phone #wmsg{font-size:13px;padding:6px 10px}
+.phone .lbl{font-size:10px;margin-bottom:3px}
+.phone #deck .tag{font-size:10px;padding:3px 6px;bottom:8px}
+.phone #pop{left:8px!important;right:8px;top:auto!important;bottom:10px;width:auto}
+.phone #pop button{min-height:50px;font-size:17px}
+.phone .status{max-width:150px}
+.phone .st{font-size:11px;padding:3px 7px}
+.phone #bar{position:relative}
+.phone #bar .chip{font-size:10px;padding:2px 7px;position:absolute;right:14px;top:10px}
+.phone #spot .ban{top:4%}
+.phone .rbtn span{display:none}
+.phone #coach{top:auto;bottom:8px;right:3vw;width:94vw;padding:10px 12px}
+.phone #coach.top{top:8px;bottom:auto}
+.phone #coach p{font-size:15px}
+/* ---- phone layout v2 ---- */
+.phone.land #bar{grid-template-columns:auto auto auto 1fr auto auto auto auto;padding:6px 14px 2px}
+.phone.land #bar h1{grid-column:1;grid-row:1;font-size:14px;text-align:left}
+.phone.land #bar .chip{grid-row:1;grid-column:2;margin:0}
+.phone.land #bar .stat{grid-row:1}.phone.land #bar .stat{grid-column:3}.phone.land #bar .stat+.stat{grid-column:4;justify-self:start}
+.phone.land #bar button{grid-row:1;min-height:34px;padding:5px 9px}
+.phone.land #mulBtn{grid-column:5}.phone.land #sndBtn{grid-column:6}.phone.land #restartBtn{grid-column:7}.phone.land #menuBtn{grid-column:8}
+.phone.land #table{grid-template-columns:minmax(0,34%) var(--pw) minmax(0,1fr) var(--pw);grid-template-areas:"wrow grave field deck" "wrow hud hud hud";align-content:stretch;gap:6px 12px;padding:4px 14px 8px}
+.phone.land #wrow{display:flex;flex-direction:column;min-height:0}
+.phone.land #weapons{flex:1;min-height:0;height:auto;margin-right:0;margin-bottom:58px}
+.phone.land #fists{left:8px;right:8px;top:auto;bottom:6px;width:auto;height:50px;flex-direction:row}
+.phone.land #fists svg{width:28px}
+.phone.land #grave,.phone.land #deck{align-self:center}
+.phone.land #field{align-self:center}
+.phone.land #hud{flex-direction:row;gap:12px}
+
+.phone #app{height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.phone #bar{display:grid;grid-template-columns:auto auto 1fr auto auto auto auto;align-items:center;gap:6px 8px;padding:10px 12px 2px}
+.phone #bar h1{grid-column:1/-1;font-size:15px;line-height:1.1;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.phone #bar .chip{position:static;grid-row:2;grid-column:1/-1;justify-self:center;font-size:10px;padding:1px 8px;margin-top:-2px}
+.phone #bar .stat{grid-row:3;font-size:13px;margin:0;white-space:nowrap}
+.phone #bar .stat+.stat{grid-column:2}
+.phone #bar button{grid-row:3;padding:7px 10px;font-size:13px;min-height:38px}
+.phone #mulBtn{grid-column:4}.phone #sndBtn{grid-column:5}.phone #restartBtn{grid-column:6}.phone #menuBtn{grid-column:7}
+.phone #menuBtn{font-size:0!important;width:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16' stroke='%23e2b052' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:22px}
+.phone #table{grid-template-columns:var(--pw) minmax(0,1fr) var(--pw);grid-template-areas:"wrow wrow wrow" "field field field" "grave hud deck";gap:8px 10px;padding:4px 12px 10px;align-content:start}
+.phone #wrow{padding:6px 8px 8px}
+.phone #weapons.mini{height:auto;min-height:calc(var(--mch) + 34px);flex-wrap:wrap;overflow:visible;gap:8px 8px;align-content:flex-start;padding:2px}
+.phone #weapons.mini .empty{min-height:calc(var(--mch) + 20px);display:flex;align-items:center}
+.wcol.mini{width:var(--mcw);--cw:var(--mcw);--ch:var(--mch)}
+.wcol.mini .wstack{flex:none;height:var(--mch);width:var(--mcw)}
+.wcol.mini .wstack .card .vt{font-size:9px}
+.wcol.mini .card .val{display:none}
+.wbadge{position:absolute;left:50%;bottom:-7px;translate:-50% 0;z-index:5;background:#000e;border:1px solid var(--gold);color:var(--gold);font:800 10px Cinzel,serif;padding:1px 6px;border-radius:10px;white-space:nowrap}
+.wbadge.fresh{border-color:var(--heal);color:#b8ffd0}
+.ktags{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:9px;max-width:var(--mcw);min-height:16px}
+.ktag{font:800 10px Cinzel,serif;color:#e8e0cc;background:#ffffff14;border:1px solid #ffffff22;border-radius:6px;padding:0 3px;line-height:15px}
+.ktag.red{color:#ff8a7c}.ktag.last{background:#e2b05233;border-color:var(--gold);color:var(--gold)}
+.phone #fists{width:54px;right:6px;top:28px;bottom:8px}
+.phone #weapons.mini{margin-right:62px}
+.phone .pile .box{width:var(--pw);height:var(--ph)}
+.phone .pile .lbl{font-size:9px;white-space:nowrap}
+.phone .pile .cnt{font-size:10px;margin-top:3px;white-space:nowrap}
+.phone #deck .tag{font-size:9px;padding:2px 5px;bottom:6px}
+.phone #hud{flex-direction:column;gap:6px;align-self:center;justify-content:center;min-width:0}
+.phone .hp{flex-wrap:nowrap;padding:6px 8px;gap:5px;border-radius:16px;max-width:100%}
+.phone .hp svg{width:20px;height:20px;flex:none}
+.phone .pips{gap:2px;flex-wrap:nowrap}
+.phone .pip{width:min(13px,calc((100vw - 2*var(--pw) - 130px)/12));height:20px;border-radius:3px}
+.phone .hpn{font-size:18px;white-space:nowrap}
+.phone .acts{font-size:12px}
+.phone .status{max-width:100%;justify-content:center}
+
+</style>
+
+<script src="cards.js"></script>
+<script src="scarlet.js"></script>
+<script src="murloc.js"></script>
+<script src="scourge.js"></script>
+<script src="backs.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const VAL=r=>({J:11,Q:12,K:13,A:14})[r]||+r;
+const SYM={H:'♥',D:'♦',C:'♣',S:'♠',E:'♠',I:''};
+const NAMES={
+ C:['Kobold Tunneler','Murloc Tidehunter','Gnoll Brute','Quilboar Thornguard','Centaur Raider','Ogre Mauler','Fel Orc Berserker','Mountain Giant','Gronn Brute','Quilboar Warlord','Onyxia','Ragnaros','The Lich King'],
+ S:['Skeletal Warrior','Ghoul','Cult Acolyte','Banshee','Gargoyle','Crypt Fiend','Abomination','Death Knight','Frost Wyrm','Witch Hunter','Succubus Queen',"Kel'Thuzad",'Illidan'],
+ D:['Worn Shortsword','Iron Sword','Steel Broadsword','Battle Axe','Halberd','Morning Star','War Hammer','Runed Greataxe','Golden Greatsword'],
+ H:['Minor Healing Potion','Minor Healing Potion','Minor Healing Potion','Lesser Healing Potion','Lesser Healing Potion','Healing Potion','Healing Potion','Greater Healing Potion','Major Healing Potion']};
+const nameOf=(c,th)=>{if(c.hound)return t('hound');if(c.art==='LK')return t('lich');if(c.art==='BANE')return t('bane');if(c.art==='SCARAB')return t('scarab');if(c.it)return SGITL()[c.it][0];if(c.boon)return BOONL()[c.boon][0];if(c.adh)return t('adhN');if(c.art==='ABOM')return t('abomN');if(th==='sg'||th==='sg2'||(!th&&S&&S.sg)){const ph2=!c.cured&&(th==='sg2'||(!th&&S.ph===2));const tb=(ph2&&c.s!=='D'?SG2_NAMES:SG_NAMES)[lang];return tb[c.s][RANKS.indexOf(c.r)]}if(c.art==='TOTEM')return t('totem');if(c.art==='EGG')return t('egg');if(c.art==='HATCH')return t('hatch');if(c.s==='E')return lang==='es'?'Elemental de fuego':'Fire Elemental';const T=th||(S&&S.sc?'sc':S&&S.mu?'mu':'classic');return(T==='sc'?SC_NAMES[lang]:T==='mu'?MU_NAMES[lang]:lang==='es'?NAMES_ES:NAMES)[c.s][RANKS.indexOf(c.r)]};
+const kind=c=>c.s==='I'?'item':c.s==='D'?'weapon':c.s==='H'?'heart':'enemy';
+const isBoss=c=>(c.s==='C'||c.s==='S')&&c.v>10;
+const rankOf=v=>({11:'J',12:'Q',13:'K',14:'A'})[v]||String(v);
+
+/* Hard Core abilities */
+const BOSS={
+ CJ:['War Cry','While he is on the field, every other enemy deals +1 damage.'],
+ CQ:['Deep Breath','When dealt, burns every heart on the field. Can\'t be fought with no weapon while a weapon can hit her.'],
+ CK:['Submerge','If he is still on the field when you deal, he hits you for 3.'],
+ CA:['Frostmourne','The weapon that kills him is frozen for your next turn.'],
+ SJ:['Hex','If he is still on the field when you deal, potions heal only a quarter for 2 turns.'],
+ SQ:['Charm','When dealt, locks one of your weapons until she leaves the field.'],
+ SK:['Phylactery','The first time he dies, he returns to the bottom of the deck.'],
+ SA:['Summon','When killed, a Fire Elemental (4) takes his place.']};
+const SPECIAL={
+ D9:['Bloodthirst','Heals 1 health each time it kills an enemy.'],
+ D10:['Sunder','When it kills, every other enemy on the field loses 2 value until your next deal. Kill one at that value and it counts as the new value.'],
+ H9:['Renewal','Also heals 2 at the start of each of your next 2 turns.'],
+ H10:['Soulstone','While it waits on the field, it saves you at 5 health if you would die.']};
+const SUNDER=2;
+
+/* card art as CSS classes, created once (+ a drawn Fire Elemental token) */
+{
+ let css='';for(const k in SC_IMG)css+=`.th-sc .c-${k} .face{background-image:url("${SC_IMG[k]}")}`;for(const k in SC_CB)css+=`.th-sc .c-${k}{--cb:${SC_CB[k]}}`;for(const k in SC_RK){const r=SC_RK[k];css+=`.th-sc .c-${k} .rk{left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%}`}for(const k in SC_GLYPH)css+=`.th-sc .g-${k}{--g:url("${SC_GLYPH[k]}")}`;for(const k in MU_IMG)css+=`.th-mu .c-${k} .face{background-image:url("${MU_IMG[k]}")}`;for(const k in MU_CB)css+=`.th-mu .c-${k}{--cb:${MU_CB[k]}}`;for(const k in MU_RK){const r=MU_RK[k];css+=`.th-mu .c-${k} .rk{left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%}`}for(const k in MU_GLYPH)css+=`.th-mu .g-${k}{--g:url("${MU_GLYPH[k]}")}`;css+=`body{--sgcb:${SG_CB}}.gcard{background-image:url("${SG_BACK}")}`;css+=`.th-mu .back,.th-mu .cardback{background:url("${MU_BACK}") center/100% 100%!important}.th-sc .back,.th-sc .cardback{background:url("${SC_BACK}") center/100% 100%!important}.th-sg .back,.th-sg .cardback{background:url("${SG_BACK}") center/100% 100%!important}`;for(const k in SG_IMG)css+=`.th-sg .c-${k} .face{background-image:url("${SG_IMG[k]}")}`;for(const k in SG2_IMG)css+=`.th-sg.sg2 .c-${k} .face{background-image:url("${SG2_IMG[k]}")}`;for(const k in SG_IMG)css+=`.th-sg.sg2 .card.cured.c-${k} .face{background-image:url("${SG_IMG[k]}")}`;for(const k of ['CJ','CQ','CK','CA','SJ','SQ','SK','SA'])css+=`.bn-${k}{background-image:url("${SG_IMG['BN_'+k]}")}`;for(const k in SG_GLYPH)css+=`.th-sg .g-${k}{--g:url("${SG_GLYPH[k]}")}`;for(const k in CARD_IMG)css+=`.c-${k} .face{background-image:url("${CARD_IMG[k]}")}`;for(const k in RANK_GLYPH)css+=`.g-${k}{--g:url("${RANK_GLYPH[k]}")}`;for(const k in CORNER_BG)css+=`.c-${k}{--cb:${CORNER_BG[k]}}`;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+}
+
+/* ---------- storage ---------- */
+const store={get(k,d){try{const v=localStorage.getItem('dotd-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dotd-'+k,JSON.stringify(v))}catch(e){}}};
+/* ---------- language (EN / SP) ---------- */
+let lang=store.get('lang','en');
+const pl=(n,one,many)=>n===1?one:many;
+const I18N={
+en:{
+ title:'Card Craft',turn:'Turn',score:'Score',restart:'Restart',menu:'Menu',equipped:'Equipped weapons',discardPile:'Discard pile',deck:'Deck',health:'Health',
+ playPC:'Play on PC',playPhone:'Play on Phone/Tablet',tutB:'Tutorial',tutS:'New? Learn to play step by step.',stdB:'Standard',stdS:'The classic rules.',hcB:'Hard Core',hcS:'Bosses with abilities and cards with powers. Pick from three decks: Hard Mode, Scarlet Crusade and Murloc Horde.',hmB:'Hard Mode',hmS:'Bosses have abilities. The 9 and 10 weapons and potions gain powers.',hcPick:'Choose a Hard Core deck',
+ back:'Back',howto:'How to play',gotIt:'Got it',resume:'Resume',restartNew:'Restart (new shuffle)',newStd:'New Standard game',newHc:'New Hard Mode game',
+ bestLine:'Best score: Standard <b id="mBest">0</b> · Hard Core <b id="mBestHc">0</b>',retry:'Retry',clickCont:'Click to continue',next:'Next',skipTut:'Skip tutorial',
+ readyT:'Now you are ready!',readyP:'You know how to equip, attack, chain weapons, heal and discard. Time for a real match with a fresh shuffle.',goStd:'Start a Standard match',goHc:'Start a Hard Mode match',
+ langBtn:'Language: English',
+ rulesBody:`<h3>Goal</h3><ul><li>Get through the whole deck. You win when the deck is empty and the field is clear. You lose at 0 health.</li><li>You start with <b>10 health</b> (max 10). Score = enemy values slain, plus 10 points per remaining health if you win.</li></ul>
+<h3>Turns</h3><ul><li>Four cards are dealt to the field. You must handle at least <b>3 cards</b> each turn (4 if you like), then click the <b>deck</b> to refill the field to 4.</li><li><b>Mulligan</b> sends all four cards to the bottom of the deck and deals four new ones. Only before you touch a card, and never twice in a row: the new hand can't be mulliganed.</li></ul>
+<h3>Cards</h3><ul><li><span class="s" style="color:var(--gold)">Diamonds</span> are weapons. <b>Drag</b> one up into the weapon area to equip it (or just click it). Equip as many as you like. They stay all game.</li>
+<li><span class="s" style="color:#ff7466">Hearts</span> are potions. <b>Drag</b> one up to the weapon area or your health bar to drink it (heals its value, once per turn). Drag it onto the <b>Discard pile</b> to throw it away. A spare heart can wait for next turn.</li>
+<li><span class="s">Clubs &amp; Spades</span> are enemies. J = 11, Q = 12, K = 13, A = 14.</li></ul>
+<h3>Combat</h3><ul><li><b>Drag</b> an enemy onto a weapon: you take enemy minus weapon damage (never below 0), and the enemy stacks on that weapon.</li>
+<li>After a weapon kills something, it can only hit enemies of <b>lower</b> value than the last one stacked on it.</li>
+<li><b>No weapon?</b> Drag an enemy anywhere else in the weapon area to fight it with no weapon and take its full value as damage.</li><li>While you drag, the health you'd lose turns dark red, and health you'd gain glows green.</li></ul>
+<h3>Hard Mode</h3>`,
+ hcIntro:'Pick Hard Mode (under Hard Core) at the start or from the Menu. Bosses gain abilities and four cards gain powers.',
+ frozen:n=>`The ${n} is frozen this turn.`,charmed:n=>`The ${n} is charmed by the Succubus Queen.`,lastHit:(n,r)=>`The ${n} last hit a ${r}. It can only hit enemies below that.`,
+ sunderedTip:(a,b)=>` — sundered from ${a} to ${b}`,plusDmg:'+1 dmg',nextLt:'Next &lt;',fresh:'Fresh',stFrozen:'Frozen',stCharmed:'Charmed',
+ noWeapons:'No weapons yet. Drag a ♦ card up here to equip it.',dropDiscard:'Drop to discard',cards:n=>`${n} ${pl(n,'card','cards')}`,left:n=>`${n} left`,
+ deal:'Deal',endTurn:'End turn',handleMore:n=>`Handle ${n} more`,more:n=>`${n} more`,
+ chipTut:'Tutorial',chipStd:'Standard',chipHc:'Hard Mode',mul:'Mulligan',mulCd:'Mulligan (cooldown)',actions:'Actions',healed:'· healed',
+ stHex:n=>`Hex: potions ¼ · ${n} ${pl(n,'turn','turns')}`,stRenew:n=>`Renewal +2 · ${n} ${pl(n,'turn','turns')}`,stSoul:'Soulstone ready',stWar:'War Cry: enemies +1',
+ sound:on=>'Sound: '+(on?'on':'off'),toPhone:'Switch to phone/tablet layout',toPC:'Switch to PC layout',
+ blocked:'Blocked!',blocked2:'Blocked',soulFloat:'Soulstone!',renewal:'Renewal',ace:'ACE',boss:'BOSS',specialT:'SPECIAL CARD',value:'VALUE',
+ burn:n=>`Deep Breath burns ${n} ${pl(n,'potion','potions')} to ash. ${pl(n,'It counts','They count')} as played this turn.`,charmT:n=>`The Succubus Queen charms your ${n}.`,soulT:'The Soulstone shatters and pulls you back at 5 health.',
+ healOnce:'You can only heal once per turn. Discard it or save it for next turn.',renewT:'Renewal: +2 health at the start of your next 2 turns.',
+ ktT:"Kel'Thuzad's phylactery pulls him back into the deck!",iceT:'Frostmourne freezes your weapon for your next turn.',summonT:'Illidan falls... and a Fire Elemental rises in his place!',
+ sunderT:n=>`Sunder: other enemies lose ${n} value until your next deal.`,onyxNeed:'Deep Breath: Onyxia must be fought with a weapon that can hit her.',
+ tutFirst:'Follow the tutorial step first.',tutRead:'Read the tip, then press Next.',handleBefore:n=>`Handle ${n} more ${pl(n,'card','cards')} before dealing.`,
+ ragT:'Ragnaros erupts from the lava: Submerge hits you for 3!',hexT:"Witch Hunter's Hex: potions heal only a quarter for 2 turns.",
+ victory:'Victory!',gameOver:'Game over',modeStd:'Standard · ',modeHc:'Hard Mode · ',winP:'The deck is conquered. Run it again with a new shuffle?',loseP:'You have fallen. Retry with a fresh shuffle?',
+ scoreNew:'Score (new best!)',bestScore:'Best score',slain:'Enemies slain',turns:'Turns',
+ healedZone:'You already healed this turn. Drop it on the Discard pile, or leave it for next turn.',
+ dEquip:n=>`Drop here to equip the ${n}`,dHealed:'Already healed this turn: drop on the Discard pile',dDrink:n=>`Drop here to drink (+${n} health)`,
+ dAttack:(n,d)=>`Attack with the ${n}: lose ${d} health`,dFists:d=>`Fight with no weapon: lose ${d} health`,dEnemy:d=>`Drop on a weapon to block damage, or anywhere here to fight with no weapon (−${d})`,dOnyx:'Drop Onyxia on a weapon that can hit her',
+ hHeart:(n,h)=>`${n}: drag it up to drink (+${h}), or onto the Discard pile to throw it away.`,hEnemy:(n,v,d)=>`${n} (${v}): drag it onto a weapon, or anywhere in the weapon area to fight with no weapon (−${d}).`,
+ coachN:(a,b)=>`TUTORIAL · STEP ${a} OF ${b}`,finishTut:'Finish tutorial',
+ taMS:'Try the Morning Star first, as the tip says.',taFirst:n=>`Tutorial: drag the ${n} first.`,taDeal:'Tutorial: click the deck to deal.',taUse:n=>`Tutorial: use the ${n} for this step.`,taTarget:'Tutorial: follow the highlighted target for this step.',
+ tutRestart:'Tutorial restarted.',newShuffle:'New shuffle dealt.'},
+es:{
+ title:'Card Craft',turn:'Turno',score:'Puntos',restart:'Reiniciar',menu:'Menú',equipped:'Armas equipadas',discardPile:'Pila de descarte',deck:'Mazo',health:'Salud',
+ playPC:'Jugar en PC',playPhone:'Jugar en teléfono/tableta',tutB:'Tutorial',tutS:'¿Eres nuevo? Aprende a jugar paso a paso.',stdB:'Estándar',stdS:'Las reglas clásicas.',hcB:'Hard Core',hcS:'Jefes con habilidades y cartas con poderes. Elige entre tres mazos: Modo Difícil, Cruzada Escarlata y Horda Múrloc.',hmB:'Modo Difícil',hmS:'Los jefes tienen habilidades. Las armas y pociones 9 y 10 ganan poderes.',hcPick:'Elige un mazo Hard Core',
+ back:'Atrás',howto:'Cómo jugar',gotIt:'Entendido',resume:'Continuar',restartNew:'Reiniciar (baraja nueva)',newStd:'Nueva partida Estándar',newHc:'Nueva partida Modo Difícil',
+ bestLine:'Mejor puntuación: Estándar <b id="mBest">0</b> · Hard Core <b id="mBestHc">0</b>',retry:'Reintentar',clickCont:'Haz clic para continuar',next:'Siguiente',skipTut:'Saltar tutorial',
+ readyT:'¡Ya estás listo!',readyP:'Ya sabes equipar, atacar, encadenar armas, curarte y descartar. Es hora de una partida de verdad con una baraja nueva.',goStd:'Empezar partida Estándar',goHc:'Empezar partida Modo Difícil',
+ langBtn:'Idioma: Español',
+ rulesBody:`<h3>Objetivo</h3><ul><li>Recorre todo el mazo. Ganas cuando el mazo está vacío y no quedan cartas en la mesa. Pierdes si tu salud llega a 0.</li><li>Empiezas con <b>10 de salud</b> (máximo 10). Puntos = valor de los enemigos derrotados, más 10 puntos por cada punto de salud que te quede si ganas.</li></ul>
+<h3>Turnos</h3><ul><li>Se reparten cuatro cartas a la mesa. Cada turno debes usar al menos <b>3 cartas</b> (4 si quieres) y luego hacer clic en el <b>mazo</b> para volver a tener 4.</li><li><b>Cambiar mano</b> manda las cuatro cartas al fondo del mazo y reparte cuatro nuevas. Solo antes de tocar una carta, y nunca dos veces seguidas: la mano nueva no se puede cambiar.</li></ul>
+<h3>Cartas</h3><ul><li>Los <span class="s" style="color:var(--gold)">Diamantes</span> son armas. <b>Arrastra</b> uno hacia la zona de armas para equiparlo (o simplemente haz clic). Equipa todas las que quieras. Se quedan toda la partida.</li>
+<li>Los <span class="s" style="color:#ff7466">Corazones</span> son pociones. <b>Arrastra</b> uno hacia la zona de armas o tu barra de salud para beberlo (cura su valor, una vez por turno). Arrástralo a la <b>Pila de descarte</b> para tirarlo. Un corazón de sobra puede esperar al siguiente turno.</li>
+<li>Los <span class="s">Tréboles y Picas</span> son enemigos. J = 11, Q = 12, K = 13, A = 14.</li></ul>
+<h3>Combate</h3><ul><li><b>Arrastra</b> un enemigo sobre un arma: recibes el valor del enemigo menos el del arma (nunca menos de 0), y el enemigo se apila sobre esa arma.</li>
+<li>Después de que un arma derrota a un enemigo, solo puede golpear enemigos de valor <b>menor</b> que el último apilado en ella.</li>
+<li><b>¿Sin arma?</b> Arrastra un enemigo a cualquier otra parte de la zona de armas para luchar sin arma y recibir todo su valor como daño.</li><li>Mientras arrastras, la salud que perderías se vuelve rojo oscuro y la que ganarías brilla en verde.</li></ul>
+<h3>Modo Difícil</h3>`,
+ hcIntro:'Elige Modo Difícil (dentro de Hard Core) al inicio o desde el Menú. Los jefes ganan habilidades y cuatro cartas ganan poderes.',
+ frozen:n=>`${n}: arma congelada este turno.`,charmed:n=>`${n}: arma hechizada por la Reina súcubo.`,lastHit:(n,r)=>`${n} derrotó por última vez a un ${r}. Solo puede golpear enemigos menores que eso.`,
+ sunderedTip:(a,b)=>` — hendido de ${a} a ${b}`,plusDmg:'+1 daño',nextLt:'Próx. &lt;',fresh:'Nueva',stFrozen:'Congelada',stCharmed:'Hechizada',
+ noWeapons:'Aún no tienes armas. Arrastra una carta ♦ aquí para equiparla.',dropDiscard:'Suelta para descartar',cards:n=>`${n} ${pl(n,'carta','cartas')}`,left:n=>`${pl(n,'queda','quedan')} ${n}`,
+ deal:'Repartir',endTurn:'Fin del turno',handleMore:n=>`${pl(n,'Falta','Faltan')} ${n}`,more:n=>`${pl(n,'falta','faltan')} ${n}`,
+ chipTut:'Tutorial',chipStd:'Estándar',chipHc:'Modo Difícil',mul:'Cambiar mano',mulCd:'Cambiar mano (espera)',actions:'Acciones',healed:'· curado',
+ stHex:n=>`Maleficio: pociones ¼ · ${n} ${pl(n,'turno','turnos')}`,stRenew:n=>`Renovación +2 · ${n} ${pl(n,'turno','turnos')}`,stSoul:'Piedra de alma lista',stWar:'Grito de guerra: enemigos +1',
+ sound:on=>'Sonido: '+(on?'sí':'no'),toPhone:'Cambiar a diseño de teléfono/tableta',toPC:'Cambiar a diseño de PC',
+ blocked:'¡Bloqueado!',blocked2:'Bloqueado',soulFloat:'¡Piedra de alma!',renewal:'Renovación',ace:'AS',boss:'JEFE',specialT:'CARTA ESPECIAL',value:'VALOR',
+ burn:n=>`Aliento profundo reduce a cenizas ${n} ${pl(n,'poción','pociones')}. ${pl(n,'Cuenta','Cuentan')} como ${pl(n,'jugada','jugadas')} este turno.`,charmT:n=>`La Reina súcubo hechiza tu arma: ${n}.`,soulT:'La Piedra de alma se rompe y te devuelve con 5 de salud.',
+ healOnce:'Solo puedes curarte una vez por turno. Descártala o guárdala para el siguiente turno.',renewT:'Renovación: +2 de salud al inicio de tus 2 siguientes turnos.',
+ ktT:'¡La filacteria de Kel\'Thuzad lo devuelve al mazo!',iceT:'Agonía de Escarcha congela tu arma durante tu siguiente turno.',summonT:'Illidan cae... ¡y un Elemental de fuego surge en su lugar!',
+ sunderT:n=>`Hender: los demás enemigos pierden ${n} de valor hasta tu siguiente reparto.`,onyxNeed:'Aliento profundo: hay que luchar contra Onyxia con un arma que pueda golpearla.',
+ tutFirst:'Primero sigue el paso del tutorial.',tutRead:'Lee el consejo y pulsa Siguiente.',handleBefore:n=>`Usa ${n} ${pl(n,'carta','cartas')} más antes de repartir.`,
+ ragT:'¡Ragnaros surge de la lava: Sumersión te golpea por 3!',hexT:'Maleficio del Cazador de brujas: las pociones curan solo una cuarta parte durante 2 turnos.',
+ victory:'¡Victoria!',gameOver:'Fin de la partida',modeStd:'Estándar · ',modeHc:'Modo Difícil · ',winP:'Has conquistado el mazo. ¿Jugar de nuevo con una baraja nueva?',loseP:'Has caído. ¿Reintentar con una baraja nueva?',
+ scoreNew:'Puntos (¡nuevo récord!)',bestScore:'Mejor puntuación',slain:'Enemigos derrotados',turns:'Turnos',
+ healedZone:'Ya te curaste este turno. Suéltala en la Pila de descarte o déjala para el siguiente turno.',
+ dEquip:n=>`Suelta aquí para equipar: ${n}`,dHealed:'Ya te curaste este turno: suéltala en la Pila de descarte',dDrink:n=>`Suelta aquí para beber (+${n} de salud)`,
+ dAttack:(n,d)=>`Atacar con ${n}: pierdes ${d} de salud`,dFists:d=>`Luchar sin arma: pierdes ${d} de salud`,dEnemy:d=>`Suéltalo sobre un arma para bloquear daño, o en cualquier parte aquí para luchar sin arma (−${d})`,dOnyx:'Suelta a Onyxia sobre un arma que pueda golpearla',
+ hHeart:(n,h)=>`${n}: arrástrala hacia arriba para beberla (+${h}), o a la Pila de descarte para tirarla.`,hEnemy:(n,v,d)=>`${n} (${v}): arrástralo sobre un arma, o a cualquier parte de la zona de armas para luchar sin arma (−${d}).`,
+ coachN:(a,b)=>`TUTORIAL · PASO ${a} DE ${b}`,finishTut:'Terminar tutorial',
+ taMS:'Primero prueba con el Lucero del alba, como dice el consejo.',taFirst:n=>`Tutorial: primero arrastra ${n}.`,taDeal:'Tutorial: haz clic en el mazo para repartir.',taUse:n=>`Tutorial: usa ${n} en este paso.`,taTarget:'Tutorial: sigue el objetivo resaltado en este paso.',
+ tutRestart:'Tutorial reiniciado.',newShuffle:'Nueva baraja repartida.'}};
+const t=(k,...a)=>{const v=I18N[lang][k]??I18N.en[k];return typeof v==='function'?v(...a):v};
+const NAMES_ES={
+ C:['Kóbold excavador','Murloc cazamareas','Gnoll bruto','Jabaespín guardaespinas','Asaltante centauro','Ogro machacador','Orco vil rabioso','Gigante de montaña','Gronn bruto','Señor de la guerra jabaespín','Onyxia','Ragnaros','El Rey Exánime'],
+ S:['Guerrero esquelético','Necrófago','Acólito del culto','Alma en pena','Gárgola','Demonio de cripta','Abominación','Caballero de la muerte','Vermis de escarcha','Cazador de brujas','Reina súcubo',"Kel'Thuzad",'Illidan'],
+ D:['Espada corta gastada','Espada de hierro','Espada ancha de acero','Hacha de batalla','Alabarda','Lucero del alba','Martillo de guerra','Gran hacha rúnica','Gran espada dorada'],
+ H:['Poción de sanación menor','Poción de sanación menor','Poción de sanación menor','Poción de sanación inferior','Poción de sanación inferior','Poción de sanación','Poción de sanación','Poción de sanación superior','Poción de sanación mayor']};
+const BOSS_ES={
+ CJ:['Grito de guerra','Mientras esté en la mesa, todos los demás enemigos hacen +1 de daño.'],
+ CQ:['Aliento profundo','Al salir, quema todos los corazones de la mesa. No se puede luchar contra ella sin arma si alguna de tus armas puede golpearla.'],
+ CK:['Sumersión','Si sigue en la mesa cuando repartes, te golpea por 3.'],
+ CA:['Agonía de Escarcha','El arma que lo derrote queda congelada durante tu siguiente turno.'],
+ SJ:['Maleficio','Si sigue en la mesa cuando repartes, las pociones curan solo una cuarta parte durante 2 turnos.'],
+ SQ:['Encanto','Al salir, bloquea una de tus armas hasta que ella deje la mesa.'],
+ SK:['Filacteria','La primera vez que muere, vuelve al fondo del mazo.'],
+ SA:['Invocación','Al morir, un Elemental de fuego (4) ocupa su lugar.']};
+const SPECIAL_ES={
+ D9:['Sed de sangre','Cura 1 de salud cada vez que derrota a un enemigo.'],
+ D10:['Hender','Al derrotar a un enemigo, los demás enemigos de la mesa pierden 2 de valor hasta tu siguiente reparto. Si derrotas a uno con ese valor, cuenta como su nuevo valor.'],
+ H9:['Renovación','Además cura 2 al inicio de cada uno de tus 2 siguientes turnos.'],
+ H10:['Piedra de alma','Mientras espera en la mesa, te salva con 5 de salud si fueras a morir.']};
+const BOSSL=()=>lang==='es'?BOSS_ES:BOSS;
+const SPECIALL=()=>lang==='es'?SPECIAL_ES:SPECIAL;
+/* ---------- Scarlet Crusade data ---------- */
+const SC_NAMES={
+ en:{C:['Scarlet Neophyte','Scarlet Initiate','Scarlet Warrior','Scarlet Zealot','Scarlet Gallant','Scarlet Adept','Scarlet Monk','Scarlet Chaplain','Scarlet Abbot','Interrogator Vishas','Houndmaster Loksey','Herod, the Scarlet Champion','Scarlet Commander Mograine'],
+  S:['Scarlet Convert','Scarlet Missionary','Scarlet Scryer','Scarlet Torturer','Scarlet Diviner','Scarlet Beastmaster','Scarlet Myrmidon','Scarlet Defender','Scarlet Champion','Bloodmage Thalnos','Arcanist Doan','High Inquisitor Fairbanks','High Inquisitor Whitemane'],
+  D:["Initiate's Blade",'Scimitar',"Crusader's Sword",'Spiked Mace','War Hammer','Battle Axe',"Crusader's Flail","Crusader's Shield",'Ashbringer'],
+  H:['Minor Healing Potion','Lesser Healing Potion','Holy Water','Healing Potion','Greater Healing Potion','Scroll of Prayer','Symbol of Faith','Chalice of Light',"Light's Radiance"]},
+ es:{C:['Neófito escarlata','Iniciado escarlata','Guerrero escarlata','Fanático escarlata','Galante escarlata','Adepta escarlata','Monje escarlata','Capellán escarlata','Abad escarlata','Interrogador Vishas','Maestro de canes Loksey','Herod, el Campeón Escarlata','Comandante Escarlata Mograine'],
+  S:['Converso escarlata','Misionero escarlata','Vidente escarlata','Torturador escarlata','Adivino escarlata','Maestro de bestias escarlata','Mirmidón escarlata','Defensor escarlata','Campeón escarlata','Mago de sangre Thalnos','Arcanista Doan','Alto inquisidor Fairbanks','Alta inquisidora Melenablanca'],
+  D:['Hoja del iniciado','Cimitarra','Espada del cruzado','Maza con púas','Martillo de guerra','Hacha de batalla','Mayal del cruzado','Escudo del cruzado','Crematoria'],
+  H:['Poción de sanación menor','Poción de sanación inferior','Agua bendita','Poción de sanación','Poción de sanación superior','Pergamino de oración','Símbolo de fe','Cáliz de la Luz','Resplandor de la Luz']}};
+const SCB={
+ en:{CJ:['Interrogation','While he is on the field, every action you take (drink, discard, equip, attack) hits you for 1.'],
+  CQ:['Release the Hounds','While she is on the field, every empty slot fills with a 1-value hound (worth 0 points). Kill her to stop them.'],
+  CK:['Whirlwind','When killed, he deals the damage he did to you again at the start of each of your next 3 turns.'],
+  CA:['Divine Shield','Your first weapon attack on him still costs you the damage, but he survives and is immune until your next turn.'],
+  SJ:['Soul Siphon','Each turn after he is dealt, he loses 1 value and every other enemy gains 1. The bonus ends when he dies.'],
+  SQ:['Arcane Explosion & Silence','When dealt, hits you for 1 per equipped weapon. While she is on the field, you can\'t drink potions.'],
+  SK:['Haunted','When killed, a random enemy you already defeated (from a weapon or the discard pile) rises again in his empty slot.'],
+  SA:['Resurrection','When dealt, Commander Mograine returns to the bottom of the deck if he has been killed.']},
+ es:{CJ:['Interrogatorio','Mientras esté en la mesa, cada acción que hagas (beber, descartar, equipar, atacar) te golpea por 1.'],
+  CQ:['Soltar a los canes','Mientras esté en la mesa, cada espacio vacío se llena con un can de valor 1 (vale 0 puntos). Derrótalo para detenerlos.'],
+  CK:['Torbellino','Al morir, vuelve a hacerte el mismo daño que te hizo al inicio de cada uno de tus 3 siguientes turnos.'],
+  CA:['Escudo divino','Tu primer ataque con arma contra él te cuesta el daño, pero sobrevive y es inmune hasta tu siguiente turno.'],
+  SJ:['Robo de alma','Cada turno después de salir, pierde 1 de valor y todos los demás enemigos ganan 1. El bono termina cuando muere.'],
+  SQ:['Explosión arcana y Silencio','Al salir, te golpea por 1 por cada arma equipada. Mientras esté en la mesa, no puedes beber pociones.'],
+  SK:['Embrujado','Al morir, un enemigo al azar que ya derrotaste (de un arma o de la pila de descarte) se levanta de nuevo en su espacio vacío.'],
+  SA:['Resurrección','Al salir, el Comandante Mograine vuelve al fondo del mazo si ya fue derrotado.']}};
+const SCSP={
+ en:{H7:['Prayer Shield','Heals 3 and gives a 4-point shield that absorbs damage before your health.'],
+  H8:['Faith or Steel','Drag it to your health to heal 8, or into the weapon area to equip it as an 8-value weapon.'],
+  H9:['Communion','Heals 9, and all your weapons block +2 for 3 turns.'],
+  H10:['Divine Intervention','While it waits on the field, it saves you at 5 health if you would die.'],
+  D2:['Faith','Blocks 4 extra against J, Q, K and A.'],
+  D8:['Silence & Shieldbreaker','When equipped, silences all enemy abilities this turn. Mograine\'s Divine Shield doesn\'t work against it.'],
+  D9:['Shield Wall','For the rest of the match, every hit you take is 1 less and your max health is 12.'],
+  D10:['Ashbringer','After each kill, every enemy on the field loses 2 value until your next deal. Heals you 1 for each enemy dealt at the start of each turn.']},
+ es:{H7:['Escudo de oración','Cura 3 y da un escudo de 4 puntos que absorbe el daño antes que tu salud.'],
+  H8:['Fe o acero','Arrástralo a tu salud para curar 8, o a la zona de armas para equiparlo como arma de valor 8.'],
+  H9:['Comunión','Cura 9 y todas tus armas bloquean +2 durante 3 turnos.'],
+  H10:['Intervención divina','Mientras espera en la mesa, te salva con 5 de salud si fueras a morir.'],
+  D2:['Fe','Bloquea 4 extra contra J, Q, K y A.'],
+  D8:['Silencio y Rompescudos','Al equiparlo, silencia todas las habilidades enemigas este turno. El Escudo divino de Mograine no funciona contra él.'],
+  D9:['Muro de escudos','El resto de la partida, cada golpe que recibes es 1 menor y tu salud máxima es 12.'],
+  D10:['Crematoria','Tras cada víctima, todos los enemigos de la mesa pierden 2 de valor hasta tu siguiente reparto. Te cura 1 por cada enemigo repartido al inicio de cada turno.']}};
+Object.assign(I18N.en,{
+ scB:'Scarlet Crusade',scS:'A themed Hard Core deck: Scarlet Monastery bosses and holy relics with their own powers.',newSc:'New Scarlet Crusade game',chipSc:'Scarlet Crusade',modeSc:'Scarlet Crusade · ',
+ bestLine:'Best score: Standard <b id="mBest">0</b> · Hard Core <b id="mBestHc">0</b> · Scarlet <b id="mBestSc">0</b>',
+ scIntro:'Pick Scarlet Crusade at the start or from the Menu. It uses its own deck: Scarlet Monastery bosses with their own abilities, and eight holy cards with powers.',
+ hound:'Scarlet Tracking Hound',
+ stShield:n=>`Shield +${n}`,stChal:n=>`Communion: weapons +2 · ${n} ${pl(n,'turn','turns')}`,stWhirl:(d,n)=>`Whirlwind: ${d} dmg · ${n} ${pl(n,'turn','turns')}`,stSiphon:n=>`Soul Siphon: enemies +${n}`,
+ stSilence:'Enemies silenced this turn',stMog:'Mograine: Divine Shield',stVishas:'Interrogation: −1 per action',stHounds:'Hounds keep coming',stDoan:'Silence: no potions',stDivine:'Divine Intervention ready',stWall:'Shield Wall: −1 per hit, max 12',
+ whirlKillT:n=>`Herod falls, but his Whirlwind will hit you for ${n} at the start of your next 3 turns.`,whirlT:n=>`Herod's Whirlwind hits you for ${n}!`,
+ mogT:'Divine Shield! Mograine survives and is immune until your next turn.',mogImm:'Mograine is protected by Divine Shield until your next turn.',
+ siphonT:'Thalnos siphons souls: he weakens and every other enemy grows stronger.',doanT:n=>`Arcane Explosion hits you for ${n} (1 per weapon).`,doanNo:"Silence: you can't drink potions while Arcanist Doan is on the field.",
+ hauntT:n=>`Haunted: ${n} returns to the bottom of the deck.`,hauntW:(n,w)=>`Haunted! ${n} rises from your ${w} and takes Fairbanks' place.`,hauntG:n=>`Haunted! ${n} rises from the discard pile and takes Fairbanks' place.`,resT:'Resurrection! Commander Mograine returns to the bottom of the deck.',
+ silenceT:"The Crusader's Flail silences every enemy ability this turn.",wallT:'Shield Wall: every hit is 1 less and your max health is now 12.',
+ scrollT:'Prayer Shield: a 4-point shield absorbs damage before your health.',chalT:'Communion: all your weapons block +2 for 3 turns.',ashT:'Ashbringer: every other enemy loses 2 value until your next deal.',
+ divT:'Divine Intervention! The Light pulls you back at 5 health.',divFloat:'Divine Intervention!',houndsT:'More hounds rush in!',
+ dFaith:'Drop on your health to heal 8, or here to equip it as an 8-value weapon',hFaith:n=>`${n}: drag it to your health to heal 8, or up into the weapon area to equip it as an 8-value weapon.`},);
+Object.assign(I18N.es,{
+ scB:'Cruzada Escarlata',scS:'Un mazo Hard Core temático: jefes del Monasterio Escarlata y reliquias sagradas con poderes propios.',newSc:'Nueva partida Cruzada Escarlata',chipSc:'Cruzada Escarlata',modeSc:'Cruzada Escarlata · ',
+ bestLine:'Mejor puntuación: Estándar <b id="mBest">0</b> · Hard Core <b id="mBestHc">0</b> · Escarlata <b id="mBestSc">0</b>',
+ scIntro:'Elige Cruzada Escarlata al inicio o desde el Menú. Usa su propio mazo: jefes del Monasterio Escarlata con habilidades propias y ocho cartas sagradas con poderes.',
+ hound:'Sabueso rastreador escarlata',
+ stShield:n=>`Escudo +${n}`,stChal:n=>`Comunión: armas +2 · ${n} ${pl(n,'turno','turnos')}`,stWhirl:(d,n)=>`Torbellino: ${d} de daño · ${n} ${pl(n,'turno','turnos')}`,stSiphon:n=>`Robo de alma: enemigos +${n}`,
+ stSilence:'Enemigos silenciados este turno',stMog:'Mograine: Escudo divino',stVishas:'Interrogatorio: −1 por acción',stHounds:'Los canes siguen llegando',stDoan:'Silencio: sin pociones',stDivine:'Intervención divina lista',stWall:'Muro de escudos: −1 por golpe, máx. 12',
+ whirlKillT:n=>`Herod cae, pero su Torbellino te golpeará por ${n} al inicio de tus 3 siguientes turnos.`,whirlT:n=>`¡El Torbellino de Herod te golpea por ${n}!`,
+ mogT:'¡Escudo divino! Mograine sobrevive y es inmune hasta tu siguiente turno.',mogImm:'Mograine está protegido por el Escudo divino hasta tu siguiente turno.',
+ siphonT:'Thalnos roba almas: él se debilita y los demás enemigos se hacen más fuertes.',doanT:n=>`Explosión arcana te golpea por ${n} (1 por arma).`,doanNo:'Silencio: no puedes beber pociones mientras la Arcanista Doan esté en la mesa.',
+ hauntT:n=>`Embrujado: ${n} vuelve al fondo del mazo.`,hauntW:(n,w)=>`¡Embrujado! ${n} se levanta de tu ${w} y ocupa el lugar de Fairbanks.`,hauntG:n=>`¡Embrujado! ${n} se levanta de la pila de descarte y ocupa el lugar de Fairbanks.`,resT:'¡Resurrección! El Comandante Mograine vuelve al fondo del mazo.',
+ silenceT:'El Mayal del cruzado silencia todas las habilidades enemigas este turno.',wallT:'Muro de escudos: cada golpe es 1 menor y tu salud máxima ahora es 12.',
+ scrollT:'Escudo de oración: un escudo de 4 puntos absorbe el daño antes que tu salud.',chalT:'Comunión: todas tus armas bloquean +2 durante 3 turnos.',ashT:'Crematoria: los demás enemigos pierden 2 de valor hasta tu siguiente reparto.',
+ divT:'¡Intervención divina! La Luz te devuelve con 5 de salud.',divFloat:'¡Intervención divina!',houndsT:'¡Llegan más canes!',
+ dFaith:'Suéltalo en tu salud para curar 8, o aquí para equiparlo como arma de valor 8',hFaith:n=>`${n}: arrástralo a tu salud para curar 8, o a la zona de armas para equiparlo como arma de valor 8.`});
+const SCBL=()=>SCB[lang];
+const SCSPL=()=>SCSP[lang];
+/* ---------- Murloc Horde data ---------- */
+const MU_NAMES={
+ en:{C:['Murloc Tidehunter','Murloc Warrior','Murloc Oracle','Murloc Raider','Murloc Skulker','Murloc Scavenger','Murloc Netter','Murloc Flesheater','Murloc Crabrider','Sir Finley Mrrgglton','Firefin Queen','Old Murk-Eye','Murloc Knight'],
+  S:['Deepsea Lurker','Murloc Slinger','Murloc Tidemage','Bog Murloc','Felfin Murloc','Murloc Shadowcaller','Frostfin Murloc','Bloodfin Murloc','Chained Deepbrute','Cookie the Cook','Sea Witch','Murloc Warleader','Grand Tidecaller'],
+  D:['Driftwood Club','Rusty Cutlass','Barbed Harpoon','Pufferfish Mace','Stone Maul','Sharkbone Axe','Frost Trident','Turtle Shell','Coral Blade'],
+  H:['Murky Tonic','Kelp Potion','Tide Pool Clam','Coral Healing Potion','Bubbling Seashell','Tide Chart','Glimmering Pearl','Coral Chalice','Golden Conch']},
+ es:{C:['Cazamareas múrloc','Guerrero múrloc','Oráculo múrloc','Asaltante múrloc','Merodeador múrloc','Carroñero múrloc','Redero múrloc','Devoracarne múrloc','Jinete de cangrejo múrloc','Sir Finley Mrrgglton','Reina Aletafuego','Viejo Ojoturbio','Caballero múrloc'],
+  S:['Acechador abisal','Hondero múrloc','Mareomante múrloc','Múrloc del pantano','Múrloc Aletavil','Clamasombras múrloc','Múrloc Aletaescarcha','Múrloc Aletasangre','Bruto abisal encadenado','Cookie el Cocinero','Bruja del mar','Líder de guerra múrloc','Gran Invocamareas'],
+  D:['Garrote de madera flotante','Alfanje oxidado','Arpón dentado','Maza de pez globo','Mazo de piedra','Hacha de hueso de tiburón','Tridente de escarcha','Caparazón de tortuga','Hoja de coral'],
+  H:['Tónico turbio','Poción de algas','Almeja de charca','Poción de sanación de coral','Concha burbujeante','Carta de mareas','Perla resplandeciente','Cáliz de coral','Caracola dorada']}};
+const MUB={
+ en:{CJ:['Excavate','When killed, the top card of the deck is dealt into his slot.'],
+  CQ:['Scald','When dealt, burns the strongest heart on the field (it counts as played).'],
+  CK:['Tidal Totem','When dealt, a 3-value Tidal Totem appears in the first empty slot that opens while he lives.'],
+  CA:['Holy Bulwark','Your weapons block 3 less against him.'],
+  SJ:['Cook Off','Each time you deal while he is on the field, he cooks the strongest heart on the field (it counts as played).'],
+  SQ:['Tidal Hex','When dealt, your strongest weapon only blocks 1 until she dies.'],
+  SK:['Bloodlust','Gains +1 value for every turn he stays on the field.'],
+  SA:['Massive Egg','When killed, a 15-value Massive Egg takes his place. It loses 1 value each time you deal, and at 0 it hatches into a 50-value murloc.'],
+  EGG:['Hatching','Loses 1 value each time you deal. At 0 it hatches into a 50-value murloc. Break it while you can!'],
+  HATCH:['Spawn of the Tide','A 50-value monster fresh out of the egg. Good luck.']},
+ es:{CJ:['Excavar','Al morir, la carta superior del mazo se reparte en su espacio.'],
+  CQ:['Escaldar','Al salir, quema el corazón más fuerte de la mesa (cuenta como jugado).'],
+  CK:['Tótem de marea','Al salir, aparece un Tótem de marea de valor 3 en el primer espacio que quede vacío mientras siga vivo.'],
+  CA:['Baluarte sagrado','Tus armas bloquean 3 menos contra él.'],
+  SJ:['Concurso de cocina','Cada vez que repartes mientras esté en la mesa, cocina el corazón más fuerte de la mesa (cuenta como jugado).'],
+  SQ:['Maleficio de marea','Al salir, tu arma más fuerte solo bloquea 1 hasta que ella muera.'],
+  SK:['Sed de sangre','Gana +1 de valor por cada turno que sigue en la mesa.'],
+  SA:['Huevo colosal','Al morir, un Huevo colosal de valor 15 ocupa su lugar. Pierde 1 de valor cada vez que repartes y, al llegar a 0, eclosiona en un múrloc de valor 50.'],
+  EGG:['Eclosión','Pierde 1 de valor cada vez que repartes. Al llegar a 0, eclosiona en un múrloc de valor 50. ¡Rómpelo mientras puedas!'],
+  HATCH:['Engendro de la marea','Un monstruo de valor 50 recién salido del huevo. Buena suerte.']}};
+const MUSP={
+ en:{H7:['Read the Tides','Heals 7 and shows you the next 3 cards in the deck.'],
+  H8:['Pearl Ward','While it waits on the field, it blocks the next hit you take, then breaks.'],
+  H9:['Ebb and Flow','Heals 3. For the rest of the match your turns alternate: your weapons block +1 that turn, then you heal 1 the next.'],
+  H10:['Call of the Conch','Drag it onto an enemy to take control of it as a weapon (or onto your health to heal 10). Enemies you drop on it die, you take no damage, and it loses health equal to their value. If it survives the turn, it returns to the field enraged with +3 value.'],
+  D8:['Frost Tide','When equipped, every boss on the field is silenced this turn.'],
+  D9:['Shell Guard','Gain 1 shield when equipped and at the start of every turn after.'],
+  D10:['Riptide','When equipped, the values of all enemies on the field are swapped at random (needs 2 or more enemies).']},
+ es:{H7:['Leer las mareas','Cura 7 y te muestra las 3 siguientes cartas del mazo.'],
+  H8:['Guarda de perla','Mientras espera en la mesa, bloquea el siguiente golpe que recibas y luego se rompe.'],
+  H9:['Flujo y reflujo','Cura 3. El resto de la partida tus turnos se alternan: tus armas bloquean +1 ese turno y en el siguiente te curas 1.'],
+  H10:['Llamada de la caracola','Arrástrala sobre un enemigo para controlarlo como arma (o a tu salud para curar 10). Los enemigos que sueltes sobre él mueren, no recibes daño y pierde salud igual a su valor. Si sobrevive al turno, vuelve a la mesa enfurecido con +3 de valor.'],
+  D8:['Marea helada','Al equiparlo, todos los jefes de la mesa quedan silenciados este turno.'],
+  D9:['Guarda de caparazón','Ganas 1 de escudo al equiparlo y al inicio de cada turno después.'],
+  D10:['Contracorriente','Al equiparla, los valores de todos los enemigos de la mesa se intercambian al azar (necesita 2 o más enemigos).']}};
+Object.assign(I18N.en,{
+ muB:'Murloc Horde',homeB:'Main menu',muS:'A themed Hard Core deck: Iconic murloc warlords, sea-witches, and tidal relics with their own powers.',newMu:'New Murloc Horde game',chipMu:'Murloc Horde',modeMu:'Murloc Horde · ',
+ bestLine:'Best score: Standard <b id="mBest">0</b> · Hard Mode <b id="mBestHc">0</b> · Scarlet <b id="mBestSc">0</b> · Murloc <b id="mBestMu">0</b>',
+ muIntro:'Pick Murloc Horde at the start or from the Menu. It uses its own deck: murloc bosses with their own abilities, and seven tidal relics with powers.',
+ totem:'Tidal Totem',egg:'Massive Egg',hatch:'Spawn of the Tide',
+ stLust:n=>`Bloodlust: Warleader +${n}`,stHexW:'Tidal Hex: blocks 1',stPearl:'Pearl Ward ready',stTideOn:'Ebb: weapons block +1 · heal 1 next turn',stTide:'Ebb and Flow: weapons +1 next turn',
+ stBulwark:'Holy Bulwark: weapons −3 vs Knight',stCook:'Cook Off: a heart burns each deal',stTotem:'Tidal Totem incoming',stEgg:n=>`Egg: ${n} to hatch`,stSilenceB:'Bosses silenced this turn',
+ excavT:n=>`Excavate! Sir Finley digs up ${n}.`,scaldT:n=>`Scald! The Firefin Queen boils away the ${n}.`,cookT:n=>`Cook Off! Cookie cooks the ${n}.`,
+ totemT:'Old Murk-Eye raises a Tidal Totem!',hexWT:n=>`Tidal Hex! Your ${n} only blocks 1 until the Sea Witch dies.`,lustT:n=>`Bloodlust! The Warleader is now +${n}.`,
+ eggT:'The Grand Tidecaller falls... and leaves behind a Massive Egg!',eggTick:n=>`The egg trembles: ${n} until it hatches.`,hatchT:'The egg hatches!',
+ pearlT:'Pearl Ward! The pearl takes the hit and breaks.',frostT:'Frost Tide! Every boss on the field is silenced this turn.',shellT:'Shell Guard: +1 shield now and every turn.',
+ ripT:'Riptide! The enemy values are swapped.',ripNo:'Riptide needs at least 2 enemies on the field.',
+ ebbStartT:'Ebb and Flow: next turn your weapons block +1, the turn after you heal 1, and so on.',ebbT:'Ebb: your weapons block +1 this turn.',flowF:'Flow',
+ conchT:(n,v)=>`${n} is under your control! It can absorb ${v} damage this turn.`,minionCap:'Controlled',minionSt:n=>`${n} HP`,
+ minionBack:n=>`${n} breaks free, enraged (+3)!`,minionDead:n=>`${n} is spent.`,
+ peekT:'Tide Chart',peekP:n=>`The next ${n} ${pl(n,'card','cards')} in the deck:`,peekNone:'The deck is empty.',
+ dConch:'Drop on your health to heal 10, or onto an enemy to take control of it',dConchOn:n=>`Take control of ${n}`,hConch:n=>`${n}: drag it onto an enemy to take control of it, or onto your health to heal 10.`});
+Object.assign(I18N.es,{
+ muB:'Horda Múrloc',homeB:'Menú principal',muS:'Un mazo Hard Core temático: icónicos señores de la guerra múrloc, brujas del mar y reliquias de las mareas con poderes propios.',newMu:'Nueva partida Horda Múrloc',chipMu:'Horda Múrloc',modeMu:'Horda Múrloc · ',
+ bestLine:'Mejor puntuación: Estándar <b id="mBest">0</b> · Modo Difícil <b id="mBestHc">0</b> · Escarlata <b id="mBestSc">0</b> · Múrloc <b id="mBestMu">0</b>',
+ muIntro:'Elige Horda Múrloc al inicio o desde el Menú. Usa su propio mazo: jefes múrloc con habilidades propias y siete reliquias de las mareas con poderes.',
+ totem:'Tótem de marea',egg:'Huevo colosal',hatch:'Engendro de la marea',
+ stLust:n=>`Sed de sangre: Líder +${n}`,stHexW:'Maleficio: bloquea 1',stPearl:'Guarda de perla lista',stTideOn:'Flujo: armas +1 · cura 1 el próximo turno',stTide:'Flujo y reflujo: armas +1 el próximo turno',
+ stBulwark:'Baluarte: armas −3 contra el Caballero',stCook:'Cocina: un corazón arde en cada reparto',stTotem:'Tótem de marea en camino',stEgg:n=>`Huevo: ${n} para eclosionar`,stSilenceB:'Jefes silenciados este turno',
+ excavT:n=>`¡Excavar! Sir Finley desentierra ${n}.`,scaldT:n=>`¡Escaldar! La Reina Aletafuego hierve ${n}.`,cookT:n=>`¡Concurso de cocina! Cookie cocina ${n}.`,
+ totemT:'¡El Viejo Ojoturbio levanta un Tótem de marea!',hexWT:n=>`¡Maleficio de marea! Tu ${n} solo bloquea 1 hasta que muera la Bruja del mar.`,lustT:n=>`¡Sed de sangre! El Líder de guerra ahora tiene +${n}.`,
+ eggT:'El Gran Invocamareas cae... ¡y deja un Huevo colosal!',eggTick:n=>`El huevo tiembla: faltan ${n} para eclosionar.`,hatchT:'¡El huevo eclosiona!',
+ pearlT:'¡Guarda de perla! La perla recibe el golpe y se rompe.',frostT:'¡Marea helada! Todos los jefes de la mesa quedan silenciados este turno.',shellT:'Guarda de caparazón: +1 de escudo ahora y cada turno.',
+ ripT:'¡Contracorriente! Los valores de los enemigos se intercambian.',ripNo:'Contracorriente necesita al menos 2 enemigos en la mesa.',
+ ebbStartT:'Flujo y reflujo: el próximo turno tus armas bloquean +1, el siguiente te curas 1, y así sucesivamente.',ebbT:'Flujo: tus armas bloquean +1 este turno.',flowF:'Reflujo',
+ conchT:(n,v)=>`¡${n} está bajo tu control! Puede absorber ${v} de daño este turno.`,minionCap:'Controlado',minionSt:n=>`${n} de salud`,
+ minionBack:n=>`¡${n} se libera, enfurecido (+3)!`,minionDead:n=>`${n} se ha agotado.`,
+ peekT:'Carta de mareas',peekP:n=>`${pl(n,'La siguiente carta','Las siguientes '+n+' cartas')} del mazo:`,peekNone:'El mazo está vacío.',
+ dConch:'Suéltala en tu salud para curar 10, o sobre un enemigo para controlarlo',dConchOn:n=>`Controlar a ${n}`,hConch:n=>`${n}: arrástrala sobre un enemigo para controlarlo, o a tu salud para curar 10.`});
+const MUBL=()=>MUB[lang];
+const MUSPL=()=>MUSP[lang];
+/* ---------- Scourge data ---------- */
+const SG_NAMES={
+ en:{C:['Coughing Laborer','Feverish Drifter','Pale Barmaid','Sick Farmhand','Infected Smith','Plagued Beggar','Ailing Widow','Delirious Monk','Bloated Brewer','Hooded Plaguebearer','Fevered Courtesan','Ailing Merchant','Stricken Bishop'],
+  S:['Shambling Peasant','Sick Milkmaid','Infected Ranger','Feverish Maiden','Rotting Mason','Hooded Wretch','Sallow Elder','Plagued Nun','Ill Stablehand','Infected Captain','Pallid Noblewoman','Plagued Magistrate','Stricken Queen'],
+  D:['Rusty Dagger','Meat Cleaver','Hunting Spear','Pitchfork','Shovel','Sickle','Spiked Mace','Smith Hammer','Militia Sword'],
+  H:['Bandage','Small Healing Potion','Tonic Vial','Healing Potion','Herb Pouch','Loaf of Bread','Hot Stew','Mug of Ale','Herb Bundle']},
+ es:{C:['Jornalero con tos','Vagabundo febril','Camarera pálida','Peón enfermo','Herrero infectado','Mendigo apestado','Viuda enferma','Monje delirante','Cervecero hinchado','Portador encapuchado','Cortesana febril','Mercader enfermo','Obispo afligido'],
+  S:['Campesino tambaleante','Lechera enferma','Montaraz infectado','Doncella febril','Albañil podrido','Desdichado encapuchado','Anciano cetrino','Monja apestada','Mozo de cuadra enfermo','Capitán infectado','Noble pálida','Magistrado apestado','Reina afligida'],
+  D:['Daga oxidada','Cuchillo de carnicero','Lanza de caza','Horca','Pala','Hoz','Maza con púas','Martillo de herrero','Espada de la milicia'],
+  H:['Venda','Poción de sanación pequeña','Frasco de tónico','Poción de sanación','Bolsa de hierbas','Hogaza de pan','Guiso caliente','Jarra de cerveza','Manojo de hierbas']}};
+const SG2_NAMES={
+ en:{C:['Zombie','Skeleton Swordsman','Plague Rat','Crypt Spider','Ghoul Brute','Risen Footman','Gargoyle','Flesh Giant','Crypt Fiend','Plague Scientist','Lady Deathwhisper',"Anub'arak",'Patchwerk'],
+  S:['Skeletal Archer','Banshee','Plagued Guardsman','Cultist of the Damned','Skeletal Mage','Death Knight','Vrykul Berserker','Skeletal Soldier','Dread Rider','Gorging Ghoul','Sindragosa',"Kel'Thuzad",'Deathbringer Saurfang'],
+  H:['Plague Vial','Shadow Draught','Skull Goblet','Plague Cauldron','Necrotic Scroll','Runestone','Frost Crystal','Soul Orb','Soul Urn']},
+ es:{C:['Zombi','Espadachín esqueleto','Rata de la peste','Araña de cripta','Necrófago bruto','Soldado alzado','Gárgola','Gigante de carne','Demonio de cripta','Científico de la peste','Lady Susurramuerte',"Anub'arak",'Remendejo'],
+  S:['Arquero esquelético','Alma en pena','Guardia apestado','Cultista de los Malditos','Mago esquelético','Caballero de la Muerte','Berserker vrykul','Soldado esquelético','Jinete del terror','Necrófago glotón','Sindragosa',"Kel'Thuzad",'Libramorte Colmillosauro'],
+  H:['Vial de la peste','Trago de sombras','Copa de calavera','Caldero de la peste','Pergamino necrótico','Piedra rúnica','Cristal de escarcha','Orbe de almas','Urna de almas']}};
+const SGB={
+ en:{CJ:['Ooze + Acid','When dealt, Scourge Bane loses 2 damage permanently (never below 1) and every Sharpening Stone on the field dissolves.'],
+  SJ:['Devour','When dealt, eats every Sharpening Stone and Holy Water on the field. Each one eaten counts as one of your actions.'],
+  CQ:['Mana Barrier','Can\'t be attacked while any other enemy is on the field (The Lich King doesn\'t count).'],
+  SQ:['Frozen Relics','When dealt, freezes every Holy Water and Sharpening Stone on the field, destroying them for good. Each counts as one of your actions.'],
+  CK:['Impale, Burrow & Scarabs','When dealt, hits you for 3. If he is still on the field when you deal, he burrows back into the graveyard and a 2-value Scarab takes his slot. When killed, three 2-value Scarabs shuffle into the graveyard.'],
+  SK:['Phylactery','When killed, he returns 3 cards deep and 3 weaker. At 0 he is gone for good and drops 2 Holy Water.'],
+  CA:['Hateful Strike','Hits you for 2 every time you deal while he is on the field. Holy Water can\'t lower him. Killing him gives +1 max health.'],
+  SA:['Blood Power','Gains +1 value for every enemy dealt while he is on the field. Holy Water lowers him by 3 for one turn only.'],
+  LK:['The Lich King','Waits in your 5th slot and can never be mulliganed. Defeat him to save Lordaeron.']},
+ es:{CJ:['Moco + Ácido','Al salir, Azote de la Plaga pierde 2 de daño para siempre (nunca menos de 1) y se disuelven todas las Piedras de afilar de la mesa.'],
+  SJ:['Devorar','Al salir, se come todas las Piedras de afilar y Aguas benditas de la mesa. Cada una cuenta como una de tus acciones.'],
+  CQ:['Barrera de maná','No se le puede atacar mientras haya otro enemigo en la mesa (el Rey Exánime no cuenta).'],
+  SQ:['Reliquias congeladas','Al salir, congela todas las Aguas benditas y Piedras de afilar de la mesa y las destruye para siempre. Cada una cuenta como una de tus acciones.'],
+  CK:['Empalar, Excavar y Escarabajos','Al salir, te golpea por 3. Si sigue en la mesa cuando repartes, se entierra de vuelta en el cementerio y un Escarabajo de valor 2 ocupa su lugar. Al morir, tres Escarabajos de valor 2 se barajan en el cementerio.'],
+  SK:['Filacteria','Al morir, vuelve 3 cartas más abajo y 3 más débil. Al llegar a 0 desaparece para siempre y suelta 2 Aguas benditas.'],
+  CA:['Golpe odioso','Te golpea por 2 cada vez que repartes mientras esté en la mesa. El Agua bendita no lo reduce. Matarlo te da +1 de salud máxima.'],
+  SA:['Poder de sangre','Gana +1 de valor por cada enemigo repartido mientras esté en la mesa. El Agua bendita lo reduce 3 solo por un turno.'],
+  LK:['El Rey Exánime','Espera en tu 5.º espacio y nunca se puede cambiar. Derrótalo para salvar Lordaeron.']}};
+const SGSP={
+ en:{BANE:['Scourge Bane','No "lower than last kill" rule: it can hit anything, any number of times; you take whatever its damage doesn\'t block. Slain enemies go to the bottom of the graveyard. Sharpening Stones raise its damage.']},
+ es:{BANE:['Azote de la Plaga','Sin la regla de "menor que la última víctima": puede golpear a cualquiera, las veces que quieras; recibes el daño que no bloquee. Los enemigos muertos van al fondo del cementerio. Las Piedras de afilar suben su daño.']}};
+const SGIT={
+ en:{stone:['Sharpening Stone','Drag it onto Scourge Bane: +2 damage permanently.'],water:['Holy Water','Drag it to your health to heal 1–5 at random, or onto an enemy to lower its value by 1 permanently.']},
+ es:{stone:['Piedra de afilar','Arrástrala sobre Azote de la Plaga: +2 de daño para siempre.'],water:['Agua bendita','Arrástrala a tu salud para curar de 1 a 5 al azar, o sobre un enemigo para bajar su valor 1 para siempre.']}};
+Object.assign(I18N.en,{
+ sgB:'The Scourge',sgS:'Survive the plague of Lordaeron, then face the risen dead and the Lich King himself.',newSg:'New Scourge game',chipSg:'The Scourge',chipSg2:'The Scourge · Risen',modeSg:'The Scourge · ',
+ bestLine:'Best score: Standard <b id="mBest">0</b> · Hard Mode <b id="mBestHc">0</b> · Scarlet <b id="mBestSc">0</b> · Murloc <b id="mBestMu">0</b> · Scourge <b id="mBestSg">0</b>',
+ sgIntro:'Scourge Bane: each Sharpening Stone adds +2. For every 10 points of Bane, regular undead gain +8. Bosses drawn while Bane is 10+ arrive Empowered (+5 and a stronger ability), 20+ Ascended (+10). At 25 the Lich King wakes and fights back. You must kill Arthas with at least 1 health left: Uther can\'t save you there. Phase 1: the whole deck is sick, infected civilians. Kill them and they go to the graveyard in order. When the last card is handled, the dead rise: your weapons are lost, every corpse and used potion becomes the new deck (drawn from the left), and you get Scourge Bane. The Lich King (50) waits in a 5th slot. Potions come back tainted and heal half each time they return. 2s and 3s drop Sharpening Stones, 8s to 10s drop Holy Water. The first time you die, Uther brings you back with 12 max health.',
+ sgItemsH:'Relics',graveDeck:'Graveyard',riseSub:'The dead stir...',riseT:'Wait... Is that corpse moving?!',riseFx:'Your weapons are lost. The graveyard rises as your new deck, Scourge Bane answers your call, and the Lich King waits.',
+ utherSub:'A light in the darkness',utherT:'Uther',utherFx:'Rise, my champion, do not let the Scourge take our great city!',utherFloat:'Uther!',
+ lich:'The Lich King',bane:'Scourge Bane',scarab:'Scarab',
+ dSharpen:'Sharpen Scourge Bane: +2 damage',dHoly:n=>`Pour on ${n}: −1 value`,dHolySa:'Pour on Saurfang: −3 this turn',dBless:'Drink: heal 1–5',dItem:'Drag onto Scourge Bane, your health, an enemy, or the discard pile',dItemS:'Drag onto Scourge Bane, or onto the discard pile',
+ noBane:'Equip Scourge Bane first.',onlyBane:'Sharpening Stones only work on Scourge Bane.',patchImmune:"Holy Water can't lower Patchwerk.",barrierNo:'Mana Barrier: kill every other enemy on the field first.',
+ sharpT:n=>`Scourge Bane sharpened: ${n} damage.`,holyT:(n,v)=>`Holy Water burns ${n}: now ${v}.`,holySaT:'Holy Water burns Saurfang: −3 until your next deal.',blessT:n=>`Holy Water heals ${n}.`,
+ oozeT:'Ooze + Acid! Scourge Bane loses 2 damage and the Sharpening Stones dissolve.',devourT:n=>`Devour! The Ghoul eats ${n} ${pl(n,'relic','relics')}.`,frozenT:n=>`Sindragosa freezes ${n} ${pl(n,'relic','relics')} to dust.`,
+ impaleT:"Impale! Anub'arak hits you for 3.",burrowT:"Anub'arak burrows into the graveyard and a Scarab takes his place.",scarabT:"Anub'arak falls... three Scarabs scuttle into the graveyard.",
+ sgKtT:n=>`Phylactery! Kel'Thuzad will return 3 cards deep at ${n}.`,ktGoneT:"Kel'Thuzad's phylactery shatters! He drops 2 Holy Water.",hateT:'Hateful Strike hits you for 2!',patchT:'Patchwerk falls: +1 max health!',saurT:n=>`Blood Power! Saurfang gains +${n}.`,
+ stonesT:'2 Sharpening Stones fall into the graveyard.',waterT:'A Holy Water falls into the graveyard.',lkWin:'The Lich King has fallen!',
+ sgCap:n=>`${n} damage`,taintTip:n=>` — Tainted: heals ${n}`});
+Object.assign(I18N.es,{
+ sgB:'La Plaga',sgS:'Sobrevive a la peste de Lordaeron y luego enfréntate a los muertos alzados y al mismísimo Rey Exánime.',newSg:'Nueva partida La Plaga',chipSg:'La Plaga',chipSg2:'La Plaga · Alzados',modeSg:'La Plaga · ',
+ bestLine:'Mejor puntuación: Estándar <b id="mBest">0</b> · Modo Difícil <b id="mBestHc">0</b> · Escarlata <b id="mBestSc">0</b> · Múrloc <b id="mBestMu">0</b> · Plaga <b id="mBestSg">0</b>',
+ sgIntro:'Azote de la Plaga: cada Piedra de afilar suma +2. Por cada 10 puntos de Azote, los no-muertos normales ganan +8. Los jefes que salen con Azote en 10+ llegan Potenciados (+5 y una habilidad más fuerte), con 20+ Ascendidos (+10). Con 25 el Rey Exánime despierta y contraataca. Debes matar a Arthas con al menos 1 de salud: Uther no puede salvarte ahí. Fase 1: todo el mazo son civiles enfermos e infectados. Al matarlos van al cementerio en orden. Cuando usas la última carta, los muertos se alzan: pierdes tus armas, cada cadáver y poción usada se convierte en el nuevo mazo (se roba por la izquierda) y recibes Azote de la Plaga. El Rey Exánime (50) espera en un 5.º espacio. Las pociones vuelven corruptas y curan la mitad cada vez que regresan. Los 2 y 3 sueltan Piedras de afilar; los 8 a 10, Agua bendita. La primera vez que mueres, Uther te revive con 12 de salud máxima.',
+ sgItemsH:'Reliquias',graveDeck:'Cementerio',riseSub:'Los muertos se agitan...',riseT:'Espera... ¿Ese cadáver se está moviendo?',riseFx:'Pierdes tus armas. El cementerio se alza como tu nuevo mazo, Azote de la Plaga acude a tu llamada y el Rey Exánime espera.',
+ utherSub:'Una luz en la oscuridad',utherT:'Uther',utherFx:'¡Levántate, mi campeón, no dejes que la Plaga tome nuestra gran ciudad!',utherFloat:'¡Uther!',
+ lich:'El Rey Exánime',bane:'Azote de la Plaga',scarab:'Escarabajo',
+ dSharpen:'Afilar Azote de la Plaga: +2 de daño',dHoly:n=>`Verter sobre ${n}: −1 de valor`,dHolySa:'Verter sobre Colmillosauro: −3 este turno',dBless:'Beber: cura de 1 a 5',dItem:'Arrástrala sobre Azote de la Plaga, tu salud, un enemigo o la pila de descarte',dItemS:'Arrástrala sobre Azote de la Plaga o a la pila de descarte',
+ noBane:'Primero equipa Azote de la Plaga.',onlyBane:'Las Piedras de afilar solo sirven para Azote de la Plaga.',patchImmune:'El Agua bendita no puede reducir a Remendejo.',barrierNo:'Barrera de maná: primero mata a todos los demás enemigos de la mesa.',
+ sharpT:n=>`Azote de la Plaga afilado: ${n} de daño.`,holyT:(n,v)=>`El Agua bendita quema a ${n}: ahora ${v}.`,holySaT:'El Agua bendita quema a Colmillosauro: −3 hasta tu siguiente reparto.',blessT:n=>`El Agua bendita cura ${n}.`,
+ oozeT:'¡Moco + Ácido! Azote de la Plaga pierde 2 de daño y las Piedras de afilar se disuelven.',devourT:n=>`¡Devorar! El necrófago se come ${n} ${pl(n,'reliquia','reliquias')}.`,frozenT:n=>`Sindragosa congela ${n} ${pl(n,'reliquia','reliquias')} hasta hacerlas polvo.`,
+ impaleT:"¡Empalar! Anub'arak te golpea por 3.",burrowT:"Anub'arak se entierra en el cementerio y un Escarabajo ocupa su lugar.",scarabT:"Anub'arak cae... tres Escarabajos se escabullen al cementerio.",
+ sgKtT:n=>`¡Filacteria! Kel'Thuzad volverá 3 cartas más abajo con ${n}.`,ktGoneT:'¡La filacteria de Kel\'Thuzad se rompe! Suelta 2 Aguas benditas.',hateT:'¡Golpe odioso te golpea por 2!',patchT:'Remendejo cae: ¡+1 de salud máxima!',saurT:n=>`¡Poder de sangre! Colmillosauro gana +${n}.`,
+ stonesT:'2 Piedras de afilar caen al cementerio.',waterT:'Un Agua bendita cae al cementerio.',lkWin:'¡El Rey Exánime ha caído!',
+ sgCap:n=>`${n} de daño`,taintTip:n=>` — Corrupta: cura ${n}`});
+const BOON_OF={CJ:'purge',CQ:'banish',CK:'bribe',CA:'cure',SJ:'call',SQ:'salts',SA:'royal'};
+const BOON_ID=Object.fromEntries(Object.entries(BOON_OF).map(([a,b])=>[b,a]));
+const BOONW=['purge','banish','cure','call'];
+const BOONS={
+ en:{purge:["Plaguebearer's Purge",'1 use in the Scourge phase: drop an enemy on it to remove it from the game (not Arthas).'],
+  banish:["Courtesan's Dismissal",'1 use in the Scourge phase: drop an enemy on it to send it to the bottom of the graveyard. You take no damage (not Arthas).'],
+  bribe:["Merchant's Bribe",'Your first mulligan in the Scourge phase has no cooldown.'],
+  cure:["Bishop's Cure",'1 use in the Scourge phase: drop a Scourge enemy on it to cure it back into a civilian, with no ability and no drops (not Arthas).'],
+  call:["Captain's Call to Arms",'1 use in the Scourge phase: a weapon that blocks 8 against any one enemy.'],
+  salts:["Noblewoman's Smelling Salts",'In the Scourge phase, the first time you drop below 4 health, Smelling Salts appear in an empty slot: drag them to your health to heal to full.'],
+  royal:["Queen's Royal Blessing",'Uther brings you back with 15 max health instead of 12.'],
+  sk:['Magistrate','When killed, breaks 1 random weapon of value 5 or less; the enemies on it go to the graveyard right away.']},
+ es:{purge:['Purga del portador','1 uso en la fase de la Plaga: suelta un enemigo sobre ella para sacarlo del juego (no el Rey Exánime).'],
+  banish:['Despedida de la cortesana','1 uso en la fase de la Plaga: suelta un enemigo sobre ella para mandarlo al fondo del cementerio. No recibes daño (no el Rey Exánime).'],
+  bribe:['Soborno del mercader','Tu primer cambio de mano en la fase de la Plaga no tiene espera.'],
+  cure:['Cura del obispo','1 uso en la fase de la Plaga: suelta un enemigo de la Plaga sobre ella para curarlo y volverlo civil, sin habilidad ni botín (no el Rey Exánime).'],
+  call:['Llamada a las armas del capitán','1 uso en la fase de la Plaga: un arma que bloquea 8 contra un enemigo.'],
+  salts:['Sales aromáticas de la noble','En la fase de la Plaga, la primera vez que bajes de 4 de salud, aparecen Sales aromáticas en un espacio vacío: arrástralas a tu salud para curarte por completo.'],
+  royal:['Bendición real de la reina','Uther te revive con 15 de salud máxima en vez de 12.'],
+  sk:['Magistrado','Al morir, rompe 1 arma al azar de valor 5 o menos; los enemigos sobre ella van al cementerio al momento.']}};
+const BOONL=()=>BOONS[lang];
+const awAb=c=>{if(c.id==='LK')return S.lkAwake?[SGBL().LK[0],SGBL().LK[1]+' '+t('lkAwakeAb')]:SGBL().LK;const b=SGBL()[c.id];if(!b)return c.adh?[t('adhN'),t('adhAb')]:null;if(!c.aw)return b;return[b[0]+' · '+t('aw'+c.aw),b[1]+' '+t('aw'+c.aw)+': '+AWK[lang][c.id][c.aw-1]]};
+const civAb=c=>{const k=c.id==='SK'?'sk':BOON_OF[c.id];if(!k||c.art)return null;const [n,x]=BOONL()[k];return k==='sk'?[n,x]:[t('boonHid'),t('boonHidX')]};
+const BSHORT={en:{purge:'Purge',banish:'Dismissal',cure:'Cure',call:'Call to Arms'},es:{purge:'Purga',banish:'Despedida',cure:'Cura',call:'A las armas'}};
+Object.assign(I18N.en,{growSub:'Scourge Bane blazes with power...',growT:'The Scourge grows stronger',growFx:n=>`The Scourge grows stronger in response to your newfound power. Every regular undead now has +${n} value.`,aw1:'Empowered',abomN:'Abomination',aw2:'Ascended',adhN:'Cult Adherent',adhAb:"Can't be attacked with Scourge Bane.",adhNo:"Cult Adherents can't be hurt by Scourge Bane. Use your bare hands.",adhP:n=>`Lady Deathwhisper calls ${n} ${pl(n,'Cult Adherent','Cult Adherents')}. They hide in your graveyard and can't be hurt by Scourge Bane.`,abomT:"Kel'Thuzad summons an Abomination!",ktRandT:n=>`Phylactery! Kel'Thuzad will return somewhere in the graveyard at ${n}.`,gripT:'Icy Grip! Scourge Bane is frozen until your next deal.',impaleN:n=>`Impale! Anub'arak hits you for ${n}.`,hateN:n=>`Hateful Strike hits you for ${n}!`,saurImmune:"Holy Water doesn't work on Ascended Saurfang.",lkAwakeAb:'He is awake: every 4 deals Remorseless Winter, every 5 deals a gamble, every 6 deals he raises a boss.',lkSub:'The Lich King',lkWakeSub:'Scourge Bane hums with power...',lkWakeT:'The Lich King turns his gaze to you',lkWakeFx:'From now on Arthas fights back. Every 4 deals: Remorseless Winter. Every 5 deals: a gamble of fate. Every 6 deals: he raises a fallen boss.',winterT:'Remorseless Winter',winterFx:n=>`An icy storm tears through you for ${n} damage${n===3?' (3 because your health is full)':''}.`,raiseT:'Raise Dead',raiseFx:n=>`Arthas tears ${n} out of the graveyard and into the fight (pushing the weakest undead back if your hand is full).`,gambleT:'A gamble of fate',gambleP:'Arthas offers three cards. Choose one.',gambleR:n=>`You drew: ${n}`,gStone:'Sharpening Stone: Scourge Bane +2',gPotion:'Healing Potion: heal 4',gCurse:'Curse: lose 2 health',iWeapon:n=>`Blocks ${n} damage.`,iWeaponF:n=>`Weapon: drag it to the weapon area to equip it. It blocks ${n} damage.`,iChain:v=>`It can only hit enemies lower than its last kill (${v}).`,iFresh:'Fresh: it can hit any enemy.',iBane:'No "lower than last kill" rule: it can hit anything.',iHeart:n=>`Potion: drag it to your health to heal ${n}. One potion per turn.`,iTaint:'Tainted: it heals half each time it comes back.',iEnemy:v=>`Enemy, value ${v}. Drop it on a weapon to take the value minus the weapon's block, or on Bare hands to take all ${v}.`,iMinion:n=>`A controlled murloc: drop enemies on it and you take no damage until its ${n} health runs out.`,boonHid:'Mysterious Boon',boonHidX:'Kill to gain a powerful boon. What can this do?',boonGot:'You gained a powerful boon... What can this do?',spiritSub:'A blessing from beyond',spiritFx:(c,b,x)=>`The still-living spirit of the ${c} blesses you with ${b}: ${x}`,boonsRule:'Some civilian J, Q, K and A carry a hidden boon. Kill them to find out what it does when the dead rise.',bareHands:'Bare hands',retireT:n=>`${n} is spent (its last kill was a 2) and goes to the discard pile.`,boonKill:'Kill to earn this boon:',boonT:(n,x)=>`Boon earned: ${n}. ${x}`,breakT:n=>`The Magistrate's death breaks your ${n}!`,bribeT:"Merchant's Bribe: no mulligan cooldown this time.",
+ saltsT:'Smelling Salts appear! Drag them to your health to heal to full.',dSalts:'Smell the salts: heal to full',purgeT:n=>`${n} is purged from the game.`,banishT:n=>`${n} is sent to the bottom of the graveyard.`,cureT:n=>`${n} is cured!`,
+ dPurge:n=>`Purge ${n} from the game`,dBanish:n=>`Send ${n} to the bottom of the graveyard`,dCure:n=>`Cure ${n}`,noLk:"This boon doesn't work on Arthas.",noCure:"This one can't be cured.",oneUse:'1 use',boonsH:'Civilian boons (kill them in phase 1)'});
+Object.assign(I18N.es,{growSub:'Azote de la Plaga arde de poder...',growT:'La Plaga se hace más fuerte',growFx:n=>`La Plaga se hace más fuerte en respuesta a tu nuevo poder. Cada no-muerto normal tiene ahora +${n} de valor.`,aw1:'Potenciado',abomN:'Abominación',aw2:'Ascendido',adhN:'Adepto del culto',adhAb:'No puede ser atacado con Azote de la Plaga.',adhNo:'Los Adeptos del culto no pueden ser heridos por Azote de la Plaga. Usa tus manos desnudas.',adhP:n=>`Lady Susurramuerte llama a ${n} ${pl(n,'Adepto del culto','Adeptos del culto')}. Se esconden en tu cementerio y Azote de la Plaga no los puede herir.`,abomT:'¡Kel\'Thuzad invoca una Abominación!',ktRandT:n=>`¡Filacteria! Kel'Thuzad volverá en algún lugar del cementerio con ${n}.`,gripT:'¡Agarre helado! Azote de la Plaga queda congelado hasta tu siguiente reparto.',impaleN:n=>`¡Empalar! Anub'arak te golpea por ${n}.`,hateN:n=>`¡Golpe odioso te golpea por ${n}!`,saurImmune:'El Agua bendita no funciona con Colmillosauro Ascendido.',lkAwakeAb:'Está despierto: cada 4 repartos Invierno despiadado, cada 5 una apuesta, cada 6 alza a un jefe.',lkSub:'El Rey Exánime',lkWakeSub:'Azote de la Plaga vibra de poder...',lkWakeT:'El Rey Exánime fija su mirada en ti',lkWakeFx:'Desde ahora Arthas contraataca. Cada 4 repartos: Invierno despiadado. Cada 5 repartos: una apuesta del destino. Cada 6 repartos: alza a un jefe caído.',winterT:'Invierno despiadado',winterFx:n=>`Una tormenta helada te golpea por ${n}${n===3?' (3 porque tu salud está llena)':''}.`,raiseT:'Alzar muertos',raiseFx:n=>`Arthas arranca a ${n} del cementerio y lo lanza a la pelea (si tu mano está llena, el no-muerto más débil vuelve al cementerio).`,gambleT:'Una apuesta del destino',gambleP:'Arthas te ofrece tres cartas. Elige una.',gambleR:n=>`Sacaste: ${n}`,gStone:'Piedra de afilar: Azote de la Plaga +2',gPotion:'Poción de sanación: cura 4',gCurse:'Maldición: pierdes 2 de salud',iWeapon:n=>`Bloquea ${n} de daño.`,iWeaponF:n=>`Arma: arrástrala a la zona de armas para equiparla. Bloquea ${n} de daño.`,iChain:v=>`Solo puede golpear enemigos menores que su última víctima (${v}).`,iFresh:'Nueva: puede golpear a cualquier enemigo.',iBane:'Sin la regla de "menor que la última víctima": puede golpear a cualquiera.',iHeart:n=>`Poción: arrástrala a tu salud para curar ${n}. Una poción por turno.`,iTaint:'Corrupta: cura la mitad cada vez que regresa.',iEnemy:v=>`Enemigo, valor ${v}. Suéltalo sobre un arma para recibir el valor menos lo que bloquea, o en Manos desnudas para recibir los ${v}.`,iMinion:n=>`Un múrloc controlado: suéltale enemigos y no recibes daño hasta que se agoten sus ${n} de salud.`,boonHid:'Bendición misteriosa',boonHidX:'Mátalo para ganar una bendición poderosa. ¿Qué hará?',boonGot:'Has ganado una bendición poderosa... ¿Qué hará?',spiritSub:'Una bendición del más allá',spiritFx:(c,b,x)=>`El espíritu aún vivo de ${c} te bendice con ${b}: ${x}`,boonsRule:'Algunas J, Q, K y A civiles llevan una bendición oculta. Mátalas para descubrir qué hace cuando los muertos se alcen.',bareHands:'Manos desnudas',retireT:n=>`${n} está agotada (su última víctima fue un 2) y va a la pila de descarte.`,boonKill:'Mátalo para ganar esta bendición:',boonT:(n,x)=>`Bendición obtenida: ${n}. ${x}`,breakT:n=>`¡La muerte del Magistrado rompe tu ${n}!`,bribeT:'Soborno del mercader: este cambio de mano no tiene espera.',
+ saltsT:'¡Aparecen unas Sales aromáticas! Arrástralas a tu salud para curarte por completo.',dSalts:'Oler las sales: curación completa',purgeT:n=>`${n} es purgado del juego.`,banishT:n=>`${n} es enviado al fondo del cementerio.`,cureT:n=>`¡${n} se ha curado!`,
+ dPurge:n=>`Purgar a ${n} del juego`,dBanish:n=>`Mandar a ${n} al fondo del cementerio`,dCure:n=>`Curar a ${n}`,noLk:'Esta bendición no funciona con el Rey Exánime.',noCure:'Este no se puede curar.',oneUse:'1 uso',boonsH:'Bendiciones civiles (mátalos en la fase 1)'});
+const AWK={
+ en:{CJ:['Scourge Bane loses 4 instead of 2.','Scourge Bane loses 6, and Holy Water on the field dissolves too.'],
+  SJ:['Also eats the strongest potion on the field.','Eats every potion too, and gains +2 for each thing eaten.'],
+  CQ:['When dealt, a Cult Adherent (2–5) hides in your graveyard. Scourge Bane can\'t hurt it.','Two Cult Adherents hide in your graveyard.'],
+  SQ:['Also freezes Scourge Bane until your next deal.','Freezes Scourge Bane and Frost Breath hits you for 3.'],
+  CK:['Impale hits for 5 and 5 Scarabs on death.','Impale hits for 7 and 5 Scarabs on death.'],
+  SK:['Returns only 1 weaker, somewhere random in the graveyard.','Returns at full value somewhere random, and summons a 4-value Abomination when dealt.'],
+  CA:['Hateful Strike hits for 4.','Hateful Strike hits for 6 and he gains +2 every deal.'],
+  SA:['+2 for every other living enemy on the field (instead of growing on deals).','+3 per living enemy, and Holy Water no longer works on him.']},
+ es:{CJ:['Azote de la Plaga pierde 4 en vez de 2.','Azote de la Plaga pierde 6 y también se disuelve el Agua bendita de la mesa.'],
+  SJ:['También se come la poción más fuerte de la mesa.','Se come todas las pociones y gana +2 por cada cosa que come.'],
+  CQ:['Al salir, un Adepto del culto (2–5) se esconde en tu cementerio. Azote de la Plaga no lo puede herir.','Dos Adeptos del culto se esconden en tu cementerio.'],
+  SQ:['También congela Azote de la Plaga hasta tu siguiente reparto.','Congela Azote de la Plaga y Aliento de escarcha te golpea por 3.'],
+  CK:['Empalar golpea por 5 y suelta 5 Escarabajos al morir.','Empalar golpea por 7 y suelta 5 Escarabajos al morir.'],
+  SK:['Vuelve solo 1 más débil, en un lugar al azar del cementerio.','Vuelve con su valor completo en un lugar al azar e invoca una Abominación de valor 4 al salir.'],
+  CA:['Golpe odioso golpea por 4.','Golpe odioso golpea por 6 y gana +2 en cada reparto.'],
+  SA:['+2 por cada otro enemigo vivo en la mesa (en vez de crecer en los repartos).','+3 por enemigo vivo y el Agua bendita ya no le afecta.']}};
+const SGBL=()=>SGB[lang];
+const SGSPL=()=>SGSP[lang];
+const SGITL=()=>SGIT[lang];
+SGIT.en.salts=['Smelling Salts','Drag them to your health to heal to full.'];SGIT.es.salts=['Sales aromáticas','Arrástralas a tu salud para curarte por completo.'];
+
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('[data-th]').forEach(e=>e.innerHTML=t(e.dataset.th));
+  document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+  buildHcRules();
+  if(S&&started)render();
+}
+function setLang(l){lang=l;store.set('lang',l);applyLang()}
+
+/* ---------- audio (synthesized) ---------- */
+const snd={ctx:null,on:store.get('sound',true)};
+function actx(){if(!snd.ctx){try{snd.ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}try{snd.ctx&&snd.ctx.state!=='running'&&snd.ctx.resume()}catch(e){}return snd.on?snd.ctx:null}
+function tone(f,t,d,type='sine',g=.18,f2){const c=actx();if(!c)return;const o=c.createOscillator(),a=c.createGain(),T=c.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,T);if(f2)o.frequency.exponentialRampToValueAtTime(f2,T+d);a.gain.setValueAtTime(0,T);a.gain.linearRampToValueAtTime(g,T+.01);a.gain.exponentialRampToValueAtTime(.0001,T+d);o.connect(a).connect(c.destination);o.start(T);o.stop(T+d+.05)}
+function noise(t,d,g=.2,f=1200,q=1,f2){const c=actx();if(!c)return;const n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;const s=c.createBufferSource(),fl=c.createBiquadFilter(),a=c.createGain(),T=c.currentTime+t;s.buffer=b;fl.type='bandpass';fl.Q.value=q;fl.frequency.setValueAtTime(f,T);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,T+d);a.gain.setValueAtTime(g,T);a.gain.exponentialRampToValueAtTime(.0001,T+d);s.connect(fl).connect(a).connect(c.destination);s.start(T)}
+const sfx={
+ deal:t=>noise(t,.18,.22,2600,.8,700),
+ equip:()=>{tone(880,0,.25,'triangle',.12);tone(1320,.03,.35,'triangle',.08);noise(0,.08,.15,5000,2)},
+ hit:d=>{const g=Math.min(.5,.22+d*.025);tone(150,0,.35,'sine',g,40);noise(0,.22,g,900,.7,200);if(d>=8)tone(70,.02,.5,'sawtooth',.08,35)},
+ block:()=>{tone(1500,0,.18,'square',.05);tone(2250,.01,.3,'triangle',.08);noise(0,.06,.2,6000,3)},
+ snap:()=>{tone(240,0,.06,'square',.06);noise(0,.05,.18,1800,2)},
+ heal:()=>[523,659,784,1046].forEach((f,i)=>tone(f,i*.07,.5,'sine',.12)),
+ discard:()=>noise(0,.25,.15,900,.6,300),
+ pick:()=>tone(520,0,.05,'triangle',.06),
+ err:()=>{tone(180,0,.12,'square',.05);tone(150,.1,.14,'square',.05)},
+ over:()=>[392,349,311,233].forEach((f,i)=>tone(f,i*.28,.7,'sawtooth',.06)),
+ win:()=>[523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,i*.11,.45,'triangle',.1)),
+ mul:()=>{noise(0,.35,.2,1500,.6,400);noise(.12,.3,.15,1800,.6,500)},
+ boss:()=>{tone(55,0,1.6,'sine',.4,38);tone(110,0,1.2,'sawtooth',.05,70);noise(0,1,.18,300,.5,70);tone(880,.18,1.4,'triangle',.06);tone(1318,.24,1.4,'sine',.04);tone(659,.3,1.4,'sine',.05)},
+ fire:()=>{noise(0,.7,.3,700,.5,2500);tone(90,0,.6,'sawtooth',.06,60)},
+ ice:()=>{[2093,2637,3136].forEach((f,i)=>tone(f,i*.05,.5,'sine',.05));noise(0,.3,.1,7000,3)},
+ curse:()=>{tone(311,0,.6,'triangle',.08,233);tone(330,.05,.6,'triangle',.06,247)},
+ hound:()=>{tone(110,0,.35,'sawtooth',.06,70);noise(0,.3,.18,600,.8,300);tone(160,.18,.25,'sawtooth',.05,90)},
+ soul:()=>{[392,523,659,784,1046].forEach((f,i)=>tone(f,i*.09,.8,'sine',.1));noise(0,.6,.1,4000,1)}};
+
+/* ---------- state ---------- */
+let S=null, mode=store.get('mode','pc'), diff=store.get('diff','std'), started=false, busy=0, lock=false;
+const best={std:store.get('best',0),hc:store.get('best-hc',0),sc:store.get('best-sc',0),mu:store.get('best-mu',0),sg:store.get('best-sg',0)};
+function rand(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function newDeck(){const d=[];for(const s of 'HDCS')for(const r of RANKS){if((s==='H'||s==='D')&&VAL(r)>10)continue;d.push({id:s+r,s,r,v:VAL(r)})}return shuffle(shuffle(d))}
+const TUT_DECK=['D7','D4','C5','S9','H4','H3','S3','C2','CK','D10','H7','S6'];
+function newGame(){
+  let deck=newDeck();
+  if(diff==='tut')deck=[...TUT_DECK.map(id=>deck.find(c=>c.id===id)),...deck.filter(c=>!TUT_DECK.includes(c.id))];
+  S={tut:diff==='tut'?0:null,hard:diff==='hc',sc:diff==='sc',mu:diff==='mu',sg:diff==='sg',ph:1,kq:0,sid:0,uther:false,lkDead:false,boons:{},lkAwake:false,lkDeals:0,lkPend:null,seen:{},lust:0,hexW:null,totem:false,cookPend:false,chalT:0,tide:0,rage:{},mid:0,pearlFx:false,maxHp:10,shield:0,chal:0,silence:0,whirl:null,siphon:0,mogUsed:false,mogImm:0,hid:0,deck,field:[null,null,null,null],weapons:[],grave:[],hp:10,turn:1,acts:0,need:3,healed:false,mulBlock:false,slain:0,kills:0,over:false,won:false,red:{},hex:0,hot:0,ktBack:false};
+  closeAll();shownHP=10;lock=false;
+  let nw;commit(()=>{nw=deal()},{});onDealt(nw);
+}
+function deal(){const n=[];for(let i=0;i<4;i++)if(!S.field[i]&&S.deck.length){S.field[i]=S.deck.shift();n.push(S.field[i])}S.need=Math.min(3,fieldCount());return n}
+const fieldCount=()=>S.field.filter(x=>x&&x.id!=='LK').length;
+const onField=id=>S.field.some(x=>x&&x.id===id);
+const HC=id=>S.hard&&onField(id);
+const minions=()=>S.weapons.some(w=>w.minion);
+const canAdvance=()=>!S.over&&S.acts>=S.need&&(S.deck.length>0||fieldCount()>0||minions());
+const canMul=()=>S.tut==null&&!S.over&&!lock&&S.acts===0&&!S.mulBlock&&S.deck.length>0&&fieldCount()>0;
+const score=()=>S.slain+(S.won?S.hp*10:0);
+function take(c){const i=S.field.findIndex(x=>x&&x.id===c.id);if(i>=0)S.field[i]=null;return i}
+
+/* values and damage */
+const SC=()=>!!(S&&S.sc);
+const MU=()=>!!(S&&S.mu);
+const SG=()=>!!(S&&S.sg);
+const P2=()=>SG()&&S.ph===2;
+const barrier=c=>P2()&&c.id==='CQ'&&!c.cured&&S.field.some(x=>x&&x.id!=='CQ'&&x.id!=='LK'&&kind(x)==='enemy');
+const SGBOSS=['CJ','SJ','CQ','SQ','CK','SK','CA','SA'];
+const baneV=()=>{const b=findBane();return b?b.v:0};
+const sgBonus=c=>{if(!P2()||c.id==='LK'||kind(c)!=='enemy')return 0;if(SGBOSS.includes(c.id)&&!c.cured)return (c.awv||0)+(c.id==='SA'&&c.aw?(c.aw===2?3:2)*S.field.filter(x=>x&&x!==c&&x.id!=='LK'&&kind(x)==='enemy').length:0);return Math.floor(baneV()/10)*8};
+const effV=c=>SG()&&c.taint?Math.max(1,Math.ceil(c.v/2**c.taint)):c.v;
+const dispHeal=c=>(SC()&&c.id==='H7')||(MU()&&c.id==='H9')?3:potion(effV(c));
+const silenced=()=>(SC()||MU())&&S.silence===S.turn;
+const muOn=id=>MU()&&!silenced()&&onField(id);
+const scOn=id=>SC()&&!silenced()&&onField(id);
+const maxHp=()=>(S&&S.maxHp)||10;
+const hasW=id=>S.weapons.some(w=>w.c.id===id);
+const siphon=c=>SC()&&S.siphon>0&&!silenced()&&kind(c)==='enemy'&&onField('SJ')&&onField(c.id)?(c.id==='SJ'?-S.siphon:S.siphon):0;
+const ev=c=>Math.max(1,c.v-(S.red[c.id]||0)+sgBonus(c)+siphon(c)+(MU()&&c.id==='SK'&&onField('SK')?S.lust:0)+((MU()&&S.rage[c.id])||0));
+const block=(w,c)=>MU()?muBlock(w,c):w.c.v+(SC()&&S.chal>0?2:0)+(SC()&&w.c.id==='D2'&&isBoss(c)?4:0);
+const red1=d=>SC()&&d>0&&hasW('D9')?d-1:d;
+const muBlock=(w,c)=>{let b=w.minion?w.mhp:S.hexW===w.c.id&&muOn('SQ')?1:w.c.v+(S.tide===S.turn?1:0);if(c.id==='CA'&&!silenced())b-=3;return Math.max(0,b)};
+function hurt(d){d=red1(d);if(d<=0)return 0;if(MU()&&onField('H8')){const p=fieldCard('H8');take(p);S.grave.push(p);S.acts++;S.pearlFx=true;return 0}const sh=Math.min(S.shield||0,d);S.shield-=sh;S.hp-=d-sh;return d}
+const bossAb=c=>c.hound?null:S&&S.hard?BOSSL()[c.id]:S&&S.sc?SCBL()[c.id]:S&&S.mu?MUBL()[c.id]:S&&S.sg&&S.ph===2&&!c.cured?awAb(c):S&&S.sg&&S.ph===1?civAb(c):null;
+const specAb=c=>S&&S.hard?SPECIALL()[c.id]:S&&S.sc?SCSPL()[c.id]:S&&S.mu?MUSPL()[c.id]:S&&S.sg?SGSPL()[c.id]:null;
+const bonus=c=>S.hard&&kind(c)==='enemy'&&c.id!=='CJ'&&onField('CJ')?1:0;
+const frozen=w=>w.frozen>=S.turn;
+const usable=w=>!frozen(w)&&!w.charm;
+const mogImm=c=>SC()&&c.id==='CA'&&S.mogImm===S.turn;
+const legal=(w,c)=>usable(w)&&!mogImm(c)&&!barrier(c)&&!(c.adh&&w.c.id==='BANE')&&(w.c.id==='BANE'||w.boon||w.lastV==null||ev(c)<w.lastV);
+const dmgW=(c,w)=>Math.max(0,ev(c)+bonus(c)-block(w,c));
+const dmgB=c=>ev(c)+bonus(c);
+const bareWhy=c=>barrier(c)?t('barrierNo'):S.hard&&c.id==='CQ'&&S.weapons.some(w=>legal(w,c))?t('onyxNeed'):mogImm(c)?t('mogImm'):null;
+const bareOK=c=>!bareWhy(c);
+const potion=n=>S.hard&&S.hex>0?Math.max(1,Math.floor(n/4)):n;
+const healAmt=n=>Math.min(maxHp(),S.hp+potion(n))-S.hp;
+const healOf=c=>(SC()&&c.id==='H7')||(MU()&&c.id==='H9')?Math.min(maxHp(),S.hp+3)-S.hp:healAmt(effV(c));
+const special=c=>!!specAb(c);
+function whyNot(w,c){if(barrier(c))return t('barrierNo');if(c.adh&&w.c.id==='BANE')return t('adhNo');if(mogImm(c))return t('mogImm');if(frozen(w))return t('frozen',nameOf(w.c));if(w.charm)return t('charmed',nameOf(w.c));return t('lastHit',nameOf(w.c),rankOf(w.lastV))}
+
+/* ---------- rendering ---------- */
+function cardHTML(c,extra='',inner='',shown,plus){
+  const numR=/^\d+$/.test(c.r);
+  const cls=[kind(c),c.hound?'c-HOUND':'c-'+(c.art||c.id),extra];
+  if(kind(c)==='enemy'){const sv=shown!=null?shown:c.v;const vt=(sv>10&&!c.art&&!(SG()&&numR)?`(${sv})`:'')+(plus?`<b>+${plus}</b>`:'');if(vt)inner+=`<span class="vt">${vt}</span>`}
+  if(kind(c)==='enemy'&&shown!=null&&shown!==VAL(c.r)){cls.push(c.art==='EGG'?'egg':shown<VAL(c.r)?'sundered':'buffed');if(shown<=(SG()?60:14)&&!(SG()&&!numR&&!c.art))inner=`<span class="rk g-${shown>14||((c.art||(SG()&&numR))&&shown>10)?'n':''}${shown}"></span>`+inner}
+  if(S&&kind(c)==='heart'){const hv=dispHeal(c);if(hv!==c.v){cls.push('weak');inner=`<span class="rk g-${SG()?'r':''}${hv}"></span>`+inner}}
+  if(SG()&&kind(c)==='weapon'&&c.v!==VAL(c.r))inner=`<span class="rk g-r${c.v}"></span>`+inner;
+  if(kind(c)==='item')cls.push('item');if(c.cured)cls.push('cured');if(c.boon){cls.push('boonw');inner+=`<span class="val sp">${BSHORT[lang][c.boon]}</span>`}if(SC()&&c.id==='CA'&&mogImm(c))cls.push('dshield');if(isBoss(c))cls.push('boss');if(special(c))cls.push('special');
+  const tip=nameOf(c)+(cls.includes('sundered')?t('sunderedTip',c.r,rankOf(shown)):'')+(bossAb(c)?` — ${bossAb(c)[0]}: ${bossAb(c)[1]}`:'')+(special(c)?` — ${specAb(c)[0]}: ${specAb(c)[1]}`:'');
+  return `<div class="card ${cls.join(' ')}" data-id="${c.id}" title="${tip.replace(/"/g,'&quot;')}"><div class="flip"><div class="face"></div><div class="back"></div></div>${inner}</div>`}
+function fieldBadge(c){
+  if(kind(c)==='enemy')return'';if(kind(c)==='item')return`<span class="val sp">${nameOf(c)}</span>`;
+  if(special(c))return`<span class="val sp">${specAb(c)[0]}</span>`;return''}
+let phShrink=1,phFitting=false;
+function size(){
+  const W=innerWidth,H=innerHeight,R=S&&(S.sc||S.mu||S.sg)?219/120:260/120;let ch;
+  if(mode==='phone'&&W>H){ch=Math.min(((W*.66-88-(P2()?50:0))/((P2()?5:4)+1.24+(P2()?.3:0)))*R,(H-150))*phShrink;ch=Math.max(70,ch)}
+  else if(mode==='phone'){ch=Math.min(((W-24-24-(P2()?36:0))/(P2()?5:4))*R,(H-230)/(1+1.5+.62))*phShrink;ch=Math.max(90,ch)}
+  else{ch=Math.min(W*.095*R,(H-250)/2.95);ch=Math.max(150,ch)}
+  const cw=ch/R,ph=mode==='phone'?ch*.62:ch;
+  const r=document.documentElement.style;r.setProperty('--ch',ch+'px');r.setProperty('--cw',cw+'px');r.setProperty('--ph',ph+'px');r.setProperty('--pw',ph/R+'px');r.setProperty('--mch',ch*.7+'px');r.setProperty('--mcw',cw*.7+'px');
+  return ch;
+}
+function render(){
+  if(!S)return;
+  if(!phFitting)phShrink=1;
+  const ch=size();
+  document.body.className=mode+(mode==='phone'&&innerWidth>innerHeight?' land':'')+(S.sc?' th-sc':S.mu?' th-mu':S.sg?' th-sg'+(S.ph===2?' sg2':''):'');
+  $('field').innerHTML=S.field.map((c,i)=>`<div class="slot${i===4?' lks':''}">${c?cardHTML(c,'',fieldBadge(c),kind(c)==='enemy'?ev(c):null,kind(c)==='enemy'?bonus(c):0):''}</div>`).join('');
+  const maxH=ch*(mode==='phone'?1.5:1.75);
+  const mini=false;$('weapons').classList.toggle('mini',mini);
+  $('weapons').innerHTML=S.weapons.length?S.weapons.map((w,i)=>{
+    if(mini){const sp=special(w.c),sa=specAb(w.c),hx=MU()&&!w.minion&&S.hexW===w.c.id&&muOn('SQ'),st=frozen(w)?'frozen':w.charm?'charm':hx?'charm hexw':w.minion?'minion':'',stt=frozen(w)?t('stFrozen'):w.charm?t('stCharmed'):hx?t('stHexW'):w.minion?t('minionSt',w.mhp):'';
+      const badge=w.boon?BSHORT[lang][w.boon]:SG()&&w.c.id==='BANE'?t('sgCap',w.c.v):w.minion?t('minionSt',w.mhp):w.lastV!=null?`&lt; ${rankOf(w.lastV)}`:t('fresh');
+      const tags=w.stack.map((x,k)=>`<span class="ktag${k===w.stack.length-1?' last':''}${x.s==='H'||x.s==='D'?' red':''}" data-id="${x.id}">${rankOf(x.v)}${SYM[x.s]||''}</span>`).join('');
+      return `<div class="wcol mini${sp?' special':''}"><div class="wstack ${st}" data-st="${stt}" data-w="${i}">${cardHTML(w.c,'','',null).replace('class="card','style="top:0;z-index:1" class="card')}<span class="wbadge${w.lastV==null&&!w.boon&&!w.minion&&w.c.id!=='BANE'?' fresh':''}">${badge}</span></div><div class="ktags">${tags}</div></div>`}
+    const n=w.stack.length,off=n?Math.max(ch*.15,Math.min(ch*.2,(maxH-ch)/n)):0;
+    const cards=[w.c,...w.stack].map((c,k)=>cardHTML(c,'','',k?c.v:null).replace('class="card','style="top:'+(k*off)+'px;z-index:'+k+'" class="card')).join('');
+    const sp=special(w.c),sa=specAb(w.c),hx=MU()&&!w.minion&&S.hexW===w.c.id&&muOn('SQ'),st=frozen(w)?'frozen':w.charm?'charm':hx?'charm hexw':w.minion?'minion':'',stt=frozen(w)?t('stFrozen'):w.charm?t('stCharmed'):hx?t('stHexW'):w.minion?t('minionSt',w.mhp):'';
+    return `<div class="wcol${sp?' special':''}"${sp?` title="${sa[0]}: ${sa[1]}"`:''}><div class="cap">${w.boon?`<b>${t('oneUse')}</b>`:''}${SG()&&w.c.id==='BANE'?`<b>${t('sgCap',w.c.v)}</b> · `:''}${w.minion?`<span class="mc">${t('minionCap')}</span> · `:''}${sp?sa[0]+(w.c.id==='BANE'?'':' · '):''}${w.c.id==='BANE'||w.boon?'':w.lastV!=null?`${t('nextLt')} <b>${rankOf(w.lastV)}</b>`:`<b>${t('fresh')}</b>`}</div><div class="wstack ${st}" data-st="${stt}" data-w="${i}">${cards}</div></div>`}).join('')
+    :`<div class="empty">${t('noWeapons')}</div>`;
+  const g=S.grave[S.grave.length-1];
+  $('grave').querySelector('.box').innerHTML=(g?cardHTML(g):`<div class="trash"><svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h1.5v-8H10zm2.5 0v8H14v-8h-1.5z"/></svg>${t('discardPile')}</div>`)+`<div class="drop">${t('dropDiscard')}</div>`;
+  $('grave').querySelector('.cnt').textContent=t('cards',S.grave.length);
+  const d=$('deck'),n=S.deck.length,ready=canAdvance(),left=Math.max(0,S.need-S.acts);
+  d.className='pile '+(ready?'ready':'wait');
+  const layers=Math.min(6,Math.ceil(n/8));
+  d.querySelector('.box').innerHTML=(n?Array.from({length:layers},(_,k)=>`<div class="stk cardback" style="translate:${-k*1.5}px ${-k*1.5}px"></div>`).join(''):'')+
+    `<div class="tag">${S.over?'':ready?(n?t('deal'):t('endTurn')):(mode==='phone'?t('more',left):t('handleMore',left))}</div>`;
+  d.querySelector('.box').style.border=n?'0':'2px dashed #e2b05233';
+  d.querySelector('.cnt').textContent=t('left',n);
+  $('turn').textContent=S.turn;$('score').textContent=score();
+  $('diffChip').textContent=S.tut!=null?t('chipTut'):S.sc?t('chipSc'):S.mu?t('chipMu'):S.sg?t(S.ph===2?'chipSg2':'chipSg'):S.hard?t('chipHc'):t('chipStd');$('diffChip').className='chip'+(S.tut!=null?' tut':S.hard||S.sc||S.mu||S.sg?' hc':'');
+  $('mulBtn').disabled=!canMul();
+  $('mulBtn').textContent=S.mulBlock&&!S.over?t('mulCd'):t('mul');
+  renderHP();
+  $('acts').innerHTML=`${t('actions')} ${Array.from({length:S.need},(_,k)=>`<span class="apip ${k<S.acts?'on':''}"></span>`).join('')}${S.acts>S.need?'<small>+'+(S.acts-S.need)+'</small>':''}${S.healed?`<small>${t('healed')}</small>`:''}`;
+  const sts=[];
+  if(S.hard){if(S.hex>0)sts.push(`<span class="st bad" title="${BOSSL().SJ[1]}">${t('stHex',S.hex)}</span>`);
+    if(S.hot>0)sts.push(`<span class="st good" title="${SPECIALL().H9[1]}">${t('stRenew',S.hot)}</span>`);
+    if(onField('H10'))sts.push(`<span class="st gold" title="${SPECIALL().H10[1]}">${t('stSoul')}</span>`);
+    if(onField('CJ'))sts.push(`<span class="st bad">${t('stWar')}</span>`);}
+  if(S.sc){if(S.shield>0)sts.push(`<span class="st sh">${t('stShield',S.shield)}</span>`);
+    if(S.chal>0)sts.push(`<span class="st good">${t('stChal',S.chal)}</span>`);
+    if(hasW('D9'))sts.push(`<span class="st gold">${t('stWall')}</span>`);
+    if(onField('H10'))sts.push(`<span class="st gold">${t('stDivine')}</span>`);
+    if(silenced())sts.push(`<span class="st gold">${t('stSilence')}</span>`);
+    if(S.whirl&&S.whirl.n>0)sts.push(`<span class="st bad">${t('stWhirl',S.whirl.d,S.whirl.n)}</span>`);
+    if(scOn('SJ')&&S.siphon>0)sts.push(`<span class="st bad">${t('stSiphon',S.siphon)}</span>`);
+    if(scOn('CJ'))sts.push(`<span class="st bad">${t('stVishas')}</span>`);
+    if(scOn('CQ'))sts.push(`<span class="st bad">${t('stHounds')}</span>`);
+    if(scOn('SQ'))sts.push(`<span class="st bad">${t('stDoan')}</span>`);
+    if(onField('CA')&&mogImm({id:'CA'}))sts.push(`<span class="st bad">${t('stMog')}</span>`);}
+  if(S.mu){if(S.shield>0)sts.push(`<span class="st sh">${t('stShield',S.shield)}</span>`);
+    if(S.tide===S.turn)sts.push(`<span class="st good">${t('stTideOn')}</span>`);else if(S.chalT)sts.push(`<span class="st good">${t('stTide')}</span>`);
+    if(onField('H8'))sts.push(`<span class="st gold">${t('stPearl')}</span>`);
+    if(silenced())sts.push(`<span class="st gold">${t('stSilenceB')}</span>`);
+    if(muOn('SK')&&S.lust>0)sts.push(`<span class="st bad">${t('stLust',S.lust)}</span>`);
+    if(muOn('SQ')&&S.hexW&&hasW(S.hexW))sts.push(`<span class="st bad">${t('stHexW')}</span>`);
+    if(muOn('CA'))sts.push(`<span class="st bad">${t('stBulwark')}</span>`);
+    if(muOn('SJ'))sts.push(`<span class="st bad">${t('stCook')}</span>`);
+    if(S.totem&&muOn('CK'))sts.push(`<span class="st bad">${t('stTotem')}</span>`);
+    const eg=S.field.find(x=>x&&x.id==='EGG');if(eg)sts.push(`<span class="st bad">${t('stEgg',eg.v)}</span>`);}
+  $('status').innerHTML=sts.join('');
+  $('sndBtn').innerHTML=snd.on?'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0014 8v8a4.5 4.5 0 002.5-4zM14 3.2v2.1a7 7 0 010 13.4v2.1a9 9 0 000-17.6z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zm13.6 3l2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/></svg>';
+  $('mSound').textContent=t('sound',snd.on);
+  $('mMode').textContent=mode==='pc'?t('toPhone'):t('toPC');
+  $('mBest').textContent=best.std;$('mBestHc').textContent=best.hc;$('mBestSc').textContent=best.sc;$('mBestMu').textContent=best.mu;$('mBestSg').textContent=best.sg;
+  $('boons').innerHTML=SG()?Object.keys(S.boons||{}).filter(k=>S.boons[k]&&!(S.ph===2&&BOONW.includes(k))).map(k=>`<span class="boon bn-${BOON_ID[k]}" title="${S.ph===2?BOONL()[k][0]+': '+BOONL()[k][1].replace(/"/g,'&quot;'):t('boonHid')+' — '+t('boonHidX')}"></span>`).join(''):'';
+  $('deck').querySelector('.lbl').textContent=P2()?t('graveDeck'):t('deck');
+  tutUI();
+  if(mode==='phone'&&!phFitting){const ap=$('app');phFitting=true;let k=0;while(k++<8&&ap.scrollHeight>ap.clientHeight+2){phShrink*=.93;render()}phFitting=false}
+}
+let shownHP=10;
+function renderHP(){
+  const hp=Math.max(0,S.hp);
+  const mx=maxHp(),shd=S.shield||0;
+  $('pips').innerHTML=Array.from({length:mx},(_,k)=>`<span class="pip${k<hp?' on':''}${k<Math.min(shd,mx)?' sh':''}"></span>`).join('');
+  $('hp').classList.toggle('low',hp>0&&hp<=3);
+  const from=shownHP,to=hp,t0=performance.now();shownHP=hp;
+  const tail='/'+mx+(shd?' +'+shd:'');
+  if(from===to){$('hpn').textContent=to+tail;return}
+  const step=q=>{const p=Math.min(1,(q-t0)/450);$('hpn').textContent=Math.round(from+(to-from)*p)+tail;if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+}
+function preview(d){if(!S)return;d=red1(d);if(MU()&&onField('H8'))d=0;const hp=Math.max(0,S.hp),shd=S.shield||0,ls=Math.min(shd,Math.max(0,d)),lh=Math.max(0,d)-ls,mx=maxHp(),sv=Math.min(shd,mx),sr=Math.min(shd-ls,mx);
+  document.querySelectorAll('#pips .pip').forEach((p,k)=>{p.classList.toggle('loss',lh>0&&k<hp&&k>=hp-lh);p.classList.toggle('shloss',ls>0&&k>=sr&&k<sv)})}
+
+/* ---------- FLIP animation commit ---------- */
+function commit(fn,o){
+  const before={};
+  document.querySelectorAll('#table [data-id]').forEach(el=>{before[el.dataset.id]={r:el.getBoundingClientRect(),html:el.outerHTML}});
+  fn();
+  if(S&&!onField('SQ'))S.weapons.forEach(w=>w.charm=false);
+  render();
+  if(o.scroll){const el=document.querySelector(`#weapons [data-id="${o.scroll}"]`);el&&el.closest('.wcol').scrollIntoView({block:'nearest',inline:'nearest'})}
+  const dr=$('deck').querySelector('.box').getBoundingClientRect();let k=0;
+  document.querySelectorAll('#table [data-id]').forEach(el=>{
+    const id=el.dataset.id,n=el.getBoundingClientRect(),b=before[id];
+    if(b){const r=b.r;if(Math.abs(r.left-n.left)<1&&Math.abs(r.top-n.top)<1&&Math.abs(r.width-n.width)<1)return;
+      const snap=id===o.snap;
+      el.animate([{transform:`translate(${r.left-n.left}px,${r.top-n.top}px) scale(${r.width/n.width},${r.height/n.height})`,zIndex:60},{transform:'none',zIndex:60}],{duration:snap?460:400,easing:snap?'cubic-bezier(.25,1.45,.45,1)':'cubic-bezier(.2,.85,.25,1)'});
+      if(snap)setTimeout(()=>{sfx.snap();el.animate([{scale:1},{scale:1.06},{scale:1}],{duration:200})},330);
+    }else if(el.closest('#field')&&!(o.summon&&(Array.isArray(o.summon)?o.summon.includes(id):o.summon===id))){
+      const dl=k*130,dx=dr.left-n.left,dy=dr.top-n.top,s=dr.width/n.width;k++;
+      el.animate([{transform:`translate(${dx}px,${dy}px) scale(${s})`},{transform:'none'}],{duration:560,delay:dl,easing:'cubic-bezier(.2,.85,.25,1)',fill:'backwards'});
+      el.querySelector('.flip').animate([{transform:'rotateY(180deg)'},{transform:'rotateY(0deg)'}],{duration:560,delay:dl+80,easing:'ease-out',fill:'backwards'});
+      sfx.deal(dl/1000);
+    }
+  });
+  if(o.vanish)for(const id of o.vanish){const b=before[id];if(!b||document.querySelector(`#table [data-id="${id}"]`))continue;
+    const w=document.createElement('div');w.innerHTML=b.html;const el=w.firstChild;
+    Object.assign(el.style,{position:'fixed',left:b.r.left+'px',top:b.r.top+'px',zIndex:70,margin:0});document.body.appendChild(el);
+    const toG=S&&S.grave.some(x=>x.id===id)&&!S.deck.some(x=>x.id===id),tr=toG?$('grave').querySelector('.box').getBoundingClientRect():dr;
+    const dx=tr.left-b.r.left,dy=tr.top-b.r.top,s=tr.width/b.r.width;
+    if(!toG)el.querySelector('.flip').animate([{transform:'rotateY(0)'},{transform:'rotateY(180deg)'}],{duration:420,fill:'forwards'});
+    el.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) scale(${s})`}],{duration:560,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'}).onfinish=()=>el.remove();
+  }
+  busy=performance.now()+250;
+}
+
+/* ---------- effects ---------- */
+function float(x,y,txt,cls){const d=document.createElement('div');d.className='float '+cls;d.textContent=txt;d.style.left=x+'px';d.style.top=y+'px';$('fx').appendChild(d);
+  d.animate([{opacity:0,transform:'translateY(10px) scale(.6)'},{opacity:1,transform:'translateY(-10px) scale(1.15)',offset:.2},{opacity:0,transform:'translateY(-70px) scale(1)'}],{duration:1300,easing:'ease-out'}).onfinish=()=>d.remove()}
+function center(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+const cardEl=id=>document.querySelector(`#table [data-id="${id}"]`);
+function flash(col,a=.55){$('vig').style.background=`radial-gradient(ellipse at center,transparent 40%,${col})`;$('vig').animate([{opacity:a},{opacity:0}],{duration:600,easing:'ease-out'})}
+function hitFx(d,at){
+  const [hx,hy]=center($('hp'));
+  if(d>0){sfx.hit(d);float(hx,hy-40,'-'+d,'dmg');if(at)float(at[0],at[1],'-'+d,'dmg');flash('#c0180caa',Math.min(.9,.3+d*.05));
+    const m=Math.min(14,3+d);$('table').animate([{transform:'none'},{transform:`translate(${-m}px,${m/2}px)`},{transform:`translate(${m}px,${-m/2}px)`},{transform:`translate(${-m/2}px,0)`},{transform:'none'}],{duration:360});
+    $('hp').animate([{transform:'none'},{transform:'scale(1.08)',filter:'brightness(1.6)'},{transform:'none'}],{duration:350})}
+  else{sfx.block();if(at)float(at[0],at[1],t('blocked'),'blk');float(hx,hy-40,t('blocked2'),'blk')}
+}
+function sparks(el,n=16,cls=''){const r=el.getBoundingClientRect();for(let i=0;i<n;i++){const s=document.createElement('div');s.className='spark '+cls;s.style.left=r.left+Math.random()*r.width+'px';s.style.top=r.top+r.height/2+(Math.random()-.5)*r.height*.6+'px';$('fx').appendChild(s);
+    s.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:`translate(${(Math.random()-.5)*50}px,${-40-Math.random()*70}px) scale(.3)`}],{duration:700+Math.random()*500,easing:'ease-out'}).onfinish=()=>s.remove()}}
+function healFx(n,label){
+  sfx.heal();const hp=$('hp'),[hx,hy]=center(hp);float(hx,hy-40,'+'+n+(label?' '+label:''),'heal');flash('#20b86099',.4);
+  hp.classList.add('glow');setTimeout(()=>hp.classList.remove('glow'),900);sparks(hp);
+}
+function bigX(){
+  const x=document.createElement('div');x.className='bigx';
+  x.innerHTML='<svg viewBox="0 0 100 100"><path d="M18 18L82 82M82 18L18 82"/></svg>';$('fx').appendChild(x);
+  x.animate([{opacity:0,transform:'translate(-50%,-50%) scale(1.6) rotate(-8deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1) rotate(0)',offset:.18},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.5},{opacity:0,transform:'translate(-50%,-50%) scale(.92)'}],{duration:900,easing:'ease-out'}).onfinish=()=>x.remove();
+}
+let tt;function toast(m,ms=2600){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms)}
+
+/* ---------- boss spotlight ---------- */
+function spotlight(c){return new Promise(res=>{
+  const el=cardEl(c.id);if(!el)return res();
+  const r=el.getBoundingClientRect(),sp=$('spot');
+  sp.style.setProperty('--x',r.left+r.width/2+'px');sp.style.setProperty('--y',r.top+r.height/2+'px');sp.style.setProperty('--r',Math.max(r.width,r.height)*.62+'px');
+  const sp2=!isBoss(c),ab=sp2?specAb(c):bossAb(c);
+  $('spotName').textContent=nameOf(c);
+  $('spotSub').textContent=(c.aw?t('aw'+c.aw).toUpperCase()+' · ':'')+(sp2?t('specialT'):(c.r==='A'?t('ace'):t('boss')))+' · '+c.r+SYM[c.s]+' · '+t('value')+' '+(kind(c)==='enemy'&&onField(c.id)?ev(c):c.v);$('spotSub').className=sp2?'sp':'';
+  $('spotFx').textContent=ab?`${ab[0]}: ${ab[1]}`:'';$('spotFx').style.borderColor=sp2?'var(--gold)':'';
+  $('toast').classList.remove('show');sp.classList.add('show');el.classList.add('spotlit');sfx.boss();
+  const a=el.animate([{scale:1},{scale:1.14},{scale:1.08}],{duration:700,easing:'cubic-bezier(.2,1.3,.4,1)',fill:'forwards'});
+  let done=false;const end=()=>{if(done)return;done=true;sp.classList.remove('show');el.classList.remove('spotlit');a.cancel();$('spotX').onclick=null;removeEventListener('keydown',kd);setTimeout(res,150)};
+  const kd=e=>{if(e.key==='Escape'||e.key==='Enter')end()};
+  setTimeout(()=>{$('spotX').onclick=end;addEventListener('keydown',kd);$('spotX').focus({preventScroll:true})},250);
+})}
+function onDealt(cards){
+  if(S&&!S.hard&&!S.sc&&!S.mu&&!S.sg)return;
+  const bosses=(cards||[]).filter(c=>c&&(SG()?!!(bossAb(c)||special(c)||(P2()&&SGBOSS.includes(c.id))):isBoss(c)||special(c)));if(!bosses.length&&!(S&&(S.cookPend||S.lkPend)))return;
+  lock=true;render();
+  setTimeout(async()=>{
+    if(P2())bosses.forEach(b=>sgAwaken(b));
+    for(const b of bosses){if(!S||!onField(b.id))continue;S.seen=S.seen||{};const sk=b.id+(b.aw?'/'+b.aw:'');if((S.seen[sk]||0)<3){S.seen[sk]=(S.seen[sk]||0)+1;await spotlight(b)}if(S.hard||S.sc||S.mu||S.sg)dealtEffect(b)}
+    postDeal();if(S&&S.lkPend)await sgArthas();lock=false;if(S&&S.acts===0)S.need=Math.min(3,fieldCount());render();after();
+  },cards.length*130+620);
+}
+function burnHeart(key){
+  const hs=S.field.filter(h=>h&&h.s==='H');if(!hs.length)return;const h=hs.reduce((a,x)=>x.v>a.v?x:a);
+  const el=cardEl(h.id);el&&sparks(el,18,'fire');sfx.fire();flash('#ff6a1aaa',.45);
+  commit(()=>{take(h);S.grave.push(h);S.acts++},{});toast(t(key,nameOf(h)),3200)}
+function postDeal(){if(!S||!S.cookPend)return;S.cookPend=false;if(muOn('SJ'))burnHeart('cookT')}
+function dealtEffect(b){
+  if(S.sg){if(S.ph===2)sgDealt(b);return}
+  if(S.mu){if(silenced())return;
+    if(b.id==='CQ')burnHeart('scaldT');
+    if(b.id==='CK'){S.totem=true;render()}
+    if(b.id==='SQ'){const ws=S.weapons.filter(w=>!w.minion);if(ws.length){const w=ws.reduce((a,x)=>x.c.v>a.c.v?x:a);S.hexW=w.c.id;render();sfx.curse();
+      const el=cardEl(w.c.id);el&&el.animate([{filter:'none'},{filter:'drop-shadow(0 0 18px #2fd1b8)'},{filter:'none'}],{duration:900});toast(t('hexWT',nameOf(w.c)),3400)}}
+    return}
+  if(S.sc){
+    if(b.id==='SQ'){const n=S.weapons.length;if(n){const tk=hurt(n);render();const el=cardEl('SQ');hitFx(tk,el?center(el):null);flash('#7b5cffaa',.5);toast(t('doanT',n),3200)}}
+    if(b.id==='SA'){let f=false;const gi=S.grave.findIndex(x=>x.id==='CA');if(gi>=0){S.grave.splice(gi,1);f=true}
+      S.weapons.forEach(w=>{const si=w.stack.findIndex(x=>x.id==='CA');if(si>=0){w.stack.splice(si,1);f=true}});
+      if(f){S.deck.push({id:'CA',s:'C',r:'A',v:14});S.mogUsed=false;S.mogImm=0;render();sfx.soul();flash('#ffe3a0aa',.5);toast(t('resT'),3200)}}
+    return;
+  }
+  if(b.id==='CQ'){const hs=S.field.filter(h=>h&&h.s==='H');if(!hs.length)return;
+    const els=hs.map(h=>cardEl(h.id)).filter(Boolean);els.forEach(e=>sparks(e,14,'fire'));sfx.fire();flash('#ff6a1aaa',.5);
+    commit(()=>{hs.forEach(h=>{take(h);S.grave.push(h)});S.acts+=hs.length},{});toast(t('burn',hs.length))}
+  if(b.id==='SQ'){const c=S.weapons.filter(w=>!w.charm);if(!c.length)return;const w=c[rand(c.length)];w.charm=true;render();sfx.curse();
+    const el=cardEl(w.c.id);el&&el.animate([{filter:'none'},{filter:'drop-shadow(0 0 18px #ff6bd6)'},{filter:'none'}],{duration:900});toast(t('charmT',nameOf(w.c)))}
+}
+
+/* ---------- actions ---------- */
+function after(){
+  if(!S||S.over)return;
+  if(SG()&&S.lkDead&&S.hp<=0){S.hp=0;S.over=true;render();setTimeout(()=>endGame(false),900);return}
+  if(SG()&&S.lkDead){S.over=true;S.won=true;render();toast(t('lkWin'),3000);setTimeout(()=>endGame(true),1100);return}
+  if(SG()&&S.hp<=0&&!S.uther){S.uther=true;S.hp=0;lock=true;render();
+    eventPop(t('utherSub'),t('utherT'),t('utherFx')).then(()=>{S.maxHp=Math.max(S.boons.royal?15:12,S.maxHp);S.hp=S.maxHp;lock=false;render();healFx(S.maxHp,t('utherFloat'));flash('#ffe3a0cc',.7);sparks($('hp'),30);after()});return}
+  if(SG()&&S.ph===1&&!S.deck.length&&!fieldCount()&&S.hp>0){sgRise();return}
+  if(P2()&&S.boons.salts&&S.hp>0&&S.hp<4){const i=S.field.findIndex((x,j)=>j<4&&!x);if(i>=0){S.boons.salts=false;const id='SALT'+(++S.sid);commit(()=>{S.field[i]={id,s:'I',r:'',v:0,it:'salts',art:'SALTS'}},{summon:id});const el=cardEl(id);el&&(el.animate([{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'none'}],{duration:500}),sparks(el,18));sfx.soul();toast(t('saltsT'),3600)}}
+  if(S.pearlFx){S.pearlFx=false;toast(t('pearlT'),3000);sparks($('hp'),18);flash('#cfeaffaa',.45)}
+  if(S.hp<=0&&(S.hard||S.sc)&&onField('H10')){const sc=S.field.find(x=>x&&x.id==='H10'),el=cardEl('H10');el&&sparks(el,24);
+    commit(()=>{take(sc);S.grave.push(sc);S.hp=5;S.acts++},{});sfx.soul();flash('#b48cffaa',.7);const [hx,hy]=center($('hp'));float(hx,hy-50,S.sc?t('divFloat'):t('soulFloat'),'heal');toast(S.sc?t('divT'):t('soulT'));sparks($('hp'),24)}
+  if(S.hp<=0){S.hp=0;S.over=true;render();setTimeout(()=>endGame(false),900)}
+  else if(!S.deck.length&&!fieldCount()&&!minions()){S.over=true;S.won=true;render();setTimeout(()=>endGame(true),700)}
+  else{houndFill();totemFill();retireSpent()}
+}
+function retireSpent(){
+  if(!S||S.over||S.tut!=null)return;const ws=S.weapons.filter(w=>!w.minion&&!w.boon&&w.c.id!=='BANE'&&w.lastV!=null&&(w.lastV<=1||(w.lastV===2&&!SC())));if(!ws.length)return;
+  const ids=ws.map(w=>w.c.id);commit(()=>{ws.forEach(w=>{S.weapons.splice(S.weapons.indexOf(w),1);if(SG())w.c.k=++S.kq;S.grave.push(...w.stack,w.c)})},{vanish:ids});sfx.discard();toast(t('retireT',ws.map(w=>nameOf(w.c)).join(', ')),3200)}
+function totemFill(){
+  if(!S||S.over||!S.totem)return;if(!onField('CK')){S.totem=false;return}if(silenced())return;const i=S.field.findIndex(x=>!x);if(i<0)return;
+  const id='TT'+(++S.mid);S.totem=false;commit(()=>{S.field[i]={id,s:'C',r:'3',v:3,art:'TOTEM',tok:true}},{summon:id});
+  const el=cardEl(id);if(el){el.animate([{opacity:0,transform:'translateY(40px) scale(.6)'},{opacity:1,transform:'none'}],{duration:520,easing:'cubic-bezier(.2,1.3,.4,1)'});sparks(el,16)}sfx.ice();toast(t('totemT'),3000)
+}
+function vishas(){if(!S||S.over||!scOn('CJ'))return;const d=hurt(1);render();const [hx,hy]=center($('hp'));const el=cardEl('CJ');
+  if(d>0){float(hx,hy-40,'-1','dmg');sfx.hit(1);el&&el.animate([{filter:'none'},{filter:'drop-shadow(0 0 14px #ff3b2f)'},{filter:'none'}],{duration:500})}else float(hx,hy-40,t('blocked2'),'blk')}
+function houndFill(){
+  if(!S||S.over||!scOn('CQ'))return;const em=[];S.field.forEach((x,i)=>{if(!x)em.push(i)});if(!em.length)return;const ids=[];
+  commit(()=>{em.forEach(i=>{const id='HD'+(++S.hid);S.field[i]={id,s:'C',r:'1',v:1,hound:true};ids.push(id)})},{summon:ids});
+  ids.forEach((id,k)=>{const el=cardEl(id);el&&el.animate([{opacity:0,transform:'translateX(-40px) scale(.7)'},{opacity:1,transform:'none'}],{duration:450,delay:k*90,fill:'backwards',easing:'cubic-bezier(.2,1.3,.4,1)'})});
+  sfx.hound();
+}
+function equip(c){let rip=0;commit(()=>{take(c);S.weapons.push({c,stack:[],lastV:null,frozen:0,charm:false});S.acts++;if(MU()){if(c.id==='D8')S.silence=S.turn;if(c.id==='D9')S.shield=(S.shield||0)+1;if(c.id==='D10')rip=riptide()}if(SC()&&c.id==='D9')S.maxHp=12;if(SC()&&c.id==='D8')S.silence=S.turn},{scroll:c.id});sfx.equip();
+  if(MU()&&['D8','D9','D10'].includes(c.id))muEquipFx(c,rip);
+  else if(SC()&&c.id==='D8'){toast(t('silenceT'),3600);flash('#ffe3a0aa',.45)}else if(SC()&&c.id==='D9')toast(t('wallT'),3600);else if(special(c))toast(`${nameOf(c)} · ${specAb(c)[0]}: ${specAb(c)[1]}`,3800);vishas();after()}
+function riptide(){const es=S.field.filter(e=>e&&kind(e)==='enemy');if(es.length<2)return 0;const v=es.map(e=>e.v);let p=v;
+  if(!v.every(x=>x===v[0]))for(let k=0;k<20;k++){p=shuffle(v.slice());if(p.some((x,i)=>x!==v[i]))break}
+  es.forEach((e,i)=>e.v=p[i]);return es.length}
+function muEquipFx(c,rip){
+  if(c.id==='D8'){toast(t('frostT'),3600);flash('#bfe6ffaa',.5);sfx.ice();document.querySelectorAll('#field .card.boss').forEach(e=>e.animate([{filter:'none'},{filter:'brightness(1.6) hue-rotate(160deg)'},{filter:'none'}],{duration:900}))}
+  if(c.id==='D9'){toast(t('shellT'),3400);sparks($('hp'),12)}
+  if(c.id==='D10'){if(rip){toast(t('ripT'),3400);sfx.mul();document.querySelectorAll('#field .card.enemy').forEach(e=>e.animate([{transform:'none'},{transform:'rotateY(180deg)'},{transform:'none'}],{duration:700}))}else toast(t('ripNo'),3200)}
+}
+function showPeek(){const cs=S.deck.slice(0,3);$('peekT').textContent=t('peekT');$('peekP').textContent=cs.length?t('peekP',cs.length):t('peekNone');
+  $('peekC').innerHTML=cs.map(c=>cardHTML(c,'','',kind(c)==='enemy'?ev(c):null)).join('');show('peek');sfx.ice()}
+function conch(c,id){const e=fieldCard(id);if(!e)return;const mv=ev(e);
+  commit(()=>{take(c);S.grave.push(c);take(e);S.acts++;delete S.rage[e.id];if(e.id==='SK')S.lust=0;S.weapons.push({c:e,stack:[],lastV:null,frozen:0,charm:false,minion:true,mhp:mv,base:mv})},{scroll:e.id});
+  sfx.soul();flash('#ffd36aaa',.5);const el=cardEl(e.id);el&&sparks(el,22);toast(t('conchT',nameOf(e),mv),3800);after()}
+function heal(c){
+  if(S.healed){sfx.err();toast(t('healOnce'));return}
+  if(scOn('SQ')){sfx.err();toast(t('doanNo'));return}
+  const n=healOf(c);
+  commit(()=>{take(c);if(P2()){c.taint=(c.taint||0)+1;S.deck.push(c)}else{if(SG())c.k=++S.kq;S.grave.push(c)}S.hp+=n;S.healed=true;S.acts++;if(S.hard&&c.id==='H9')S.hot=2;if(SC()&&c.id==='H7')S.shield=Math.max(S.shield,4);if(SC()&&c.id==='H9')S.chal=3;if(MU()&&c.id==='H9')S.chalT=S.turn},{});healFx(n);if(MU()&&c.id==='H9')toast(t('ebbStartT'),3600);if(MU()&&c.id==='H7')setTimeout(showPeek,450);
+  if(S.hard&&c.id==='H9')toast(t('renewT'));if(SC()&&c.id==='H7'){toast(t('scrollT'),3200);sparks($('hp'),14)}if(SC()&&c.id==='H9')toast(t('chalT'),3200);vishas();after()}
+function discard(c){commit(()=>{take(c);if(P2()){if(kind(c)==='heart')c.taint=(c.taint||0)+1;S.deck.push(c)}else{if(SG())c.k=++S.kq;S.grave.push(c)}S.acts++},{});sfx.discard();vishas();after()}
+/* where a slain enemy goes, plus Hard Core on-kill effects */
+function slay(c,w,idx,fx,taken){
+  const kv=ev(c);S.slain+=c.hound?0:kv;S.kills++;S.acts++;
+  if(SG())c.k=++S.kq;if(P2())return sgSlay(c,w,idx,fx,kv);
+  if(SG()&&BOON_OF[c.id]){S.boons[BOON_OF[c.id]]=true;fx.boon=BOON_OF[c.id]}
+  if(SG()&&c.id==='SK'){const ws=S.weapons.filter(x=>x!==w&&x.c.v<=5);if(ws.length){const b=ws[rand(ws.length)];S.weapons.splice(S.weapons.indexOf(b),1);b.c.k=++S.kq;S.grave.push(...b.stack,b.c);fx.broke=nameOf(b.c)}}
+  if(S.sc&&c.id==='SK'&&!silenced()&&idx>=0){const pool=[];S.grave.forEach(x=>{if(kind(x)==='enemy'&&!x.hound&&!x.tok)pool.push({x,w:null})});S.weapons.forEach(ww=>ww.stack.forEach(x=>{if(!x.hound&&!x.tok)pool.push({x,w:ww})}));
+    if(pool.length){const pk=pool[rand(pool.length)];let b;if(pk.w){const st=pk.w.stack;st.splice(st.indexOf(pk.x),1);const l=st[st.length-1];pk.w.lastV=l?l.v:null;b={id:pk.x.id,s:pk.x.s,r:pk.x.r,v:VAL(pk.x.r)}}else{S.grave.splice(S.grave.indexOf(pk.x),1);b=pk.x}fx.hauntC=b;fx.hauntFrom=pk.w?nameOf(pk.w.c):null;fx.hauntIdx=idx}}
+  if(S.hard&&c.id==='SK'&&!S.ktBack){S.ktBack=true;S.deck.push(c);fx.kt=true}
+  else if(w){w.stack.push({...c,v:kv});w.lastV=kv}
+  else S.grave.push(c);
+  if(S.mu){
+    if(c.id==='SK')S.lust=0;delete S.rage[c.id];if(c.id==='SQ')S.hexW=null;if(c.id==='CK')S.totem=false;
+    if(!silenced()&&idx>=0&&!S.field[idx]){
+      if(c.id==='CJ'&&S.deck.length){const n=S.deck.shift();S.field[idx]=n;fx.excav=n}
+      if(c.id==='SA'){S.field[idx]={id:'EGG',s:'S',r:'15',v:15,art:'EGG'};fx.egg=true}}
+    if(w&&w.minion){w.mhp-=kv;if(w.mhp<=0){S.weapons.splice(S.weapons.indexOf(w),1);S.grave.push(...w.stack,w.c);S.slain+=w.c.tok?0:w.base;fx.spent=nameOf(w.c)}}
+    return;
+  }
+  if(S.sc){
+    if(c.id==='SJ')S.siphon=0;
+    if(c.id==='CK'&&taken>0&&!silenced()){S.whirl={d:taken,n:3};fx.whirl=taken}
+    if(w&&w.c.id==='D10'){S.field.forEach(e=>{if(e&&kind(e)==='enemy'&&e.id!==c.id)S.red[e.id]=SUNDER});fx.sunder=true}
+    return;
+  }
+  if(!S.hard)return;
+  if(w&&c.id==='CA'){w.frozen=S.turn+1;fx.ice=w.c.id}
+  if(c.id==='SA'){S.field[idx]={id:'E4',s:'E',r:'4',v:4};fx.summon=true}
+  if(w&&w.c.id==='D9'&&S.hp>0){const h=Math.min(10,S.hp+1)-S.hp;S.hp+=h;fx.blood=h}
+  if(w&&w.c.id==='D10'){S.field.forEach(e=>{if(e&&kind(e)==='enemy'&&e.id!==c.id)S.red[e.id]=SUNDER});fx.sunder=true}
+}
+function afterKill(c,fx){
+  if(fx.kt){toast(t('ktT'),3200);sfx.curse()}
+  if(fx.ice){sfx.ice();toast(t('iceT'),3000);const el=cardEl(fx.ice);el&&el.animate([{filter:'brightness(2) hue-rotate(160deg)'},{filter:'none'}],{duration:900})}
+  if(fx.summon){const el=cardEl('E4');if(el){sparks(el,22,'fire');el.animate([{opacity:0,scale:.3},{opacity:1,scale:1.12},{scale:1}],{duration:600,easing:'ease-out'})}sfx.fire();flash('#ff6a1aaa',.5);toast(t('summonT'),3200)}
+  if(fx.blood){const [hx,hy]=center($('hp'));float(hx+60,hy-60,'+1','heal');sparks($('hp'),8)}
+  if(fx.sunder){document.querySelectorAll('#field .card.enemy').forEach(e=>e.animate([{filter:'brightness(1.8) saturate(.4)'},{filter:'none'}],{duration:700}));sfx.block();toast(S.sc?t('ashT'):t('sunderT',SUNDER))}
+  if(fx.whirl){toast(t('whirlKillT',fx.whirl),3800);sfx.curse()}
+  if(fx.haunt){toast(t('hauntT',fx.haunt),3200);sfx.curse()}
+  if(fx.sg)sgKillFx(fx);
+  if(fx.boon){toast(t('boonGot'),4000);sfx.soul();sparks($('boons'),16)}
+  if(fx.broke){setTimeout(()=>{toast(t('breakT',fx.broke),3400);sfx.err()},fx.boon?0:0)}
+  if(fx.hauntC){const b=fx.hauntC;commit(()=>{S.field[fx.hauntIdx]=b},{summon:b.id});const el=cardEl(b.id);if(el){el.animate([{opacity:0,filter:'brightness(3) grayscale(1)',transform:'scale(.6)'},{opacity:1,filter:'none',transform:'none'}],{duration:700,easing:'ease-out'});sparks(el,20)}flash('#b48cffaa',.5);sfx.curse();toast(fx.hauntFrom?t('hauntW',nameOf(b),fx.hauntFrom):t('hauntG',nameOf(b)),3600)}
+  if(fx.spent){toast(t('minionDead',fx.spent),3000);sfx.discard()}
+  if(fx.excav){toast(t('excavT',nameOf(fx.excav)),3200);onDealt([fx.excav])}
+  if(fx.egg){const el=cardEl('EGG');if(el){el.animate([{opacity:0,scale:.3},{opacity:1,scale:1.12},{scale:1}],{duration:650,easing:'ease-out'});sparks(el,22)}sfx.curse();flash('#2fd1b8aa',.5);toast(t('eggT'),3600);onDealt([fieldCard('EGG')])}
+}
+function fightBare(c,el){
+  if(!bareOK(c)){sfx.err();toast(bareWhy(c));return}
+  const at=center(el),d=dmgB(c),fx={};let tk=0;
+  commit(()=>{const i=take(c);tk=hurt(d);slay(c,null,i,fx,tk)},{summon:['E4','EGG'],vanish:['SK','H8']});hitFx(tk,at);afterKill(c,fx);vishas();after()}
+function fightWith(c,wi){
+  const w=S.weapons[wi],d=dmgW(c,w),fx={};let tk=0;
+  if(SC()&&c.id==='CA'&&!S.mogUsed&&w.c.id!=='D8'&&!silenced()){
+    commit(()=>{tk=hurt(d);S.acts++;S.mogUsed=true;S.mogImm=S.turn},{});
+    const el=cardEl('CA');hitFx(tk,el?center(el):null);sfx.block();flash('#ffe3a0cc',.55);el&&el.animate([{filter:'drop-shadow(0 0 0 #ffd36a)'},{filter:'drop-shadow(0 0 26px #ffd36a) brightness(1.4)'},{filter:'drop-shadow(0 0 10px #ffd36a)'}],{duration:900});
+    toast(t('mogT'),3600);bigX();vishas();after();return;
+  }
+  commit(()=>{const i=take(c);tk=hurt(d);slay(c,w,i,fx,tk)},{snap:c.id,summon:['E4','EGG'],vanish:['SK','H8']});
+  if(S.hp<=0&&!((S.hard||S.sc)&&onField('H10')))S.over=true;
+  setTimeout(()=>{const el=cardEl(c.id);hitFx(tk,el?center(el):null);afterKill(c,fx);S.over=false;vishas();after()},330);
+}
+function nextTurn(){
+  if(!S||S.over||lock||performance.now()<busy)return;
+  if(S.tut!=null&&!(TUT[S.tut]?.allow?.deal)){sfx.err();toast(TUT[S.tut]?.allow?t('tutFirst'):t('tutRead'));coachNudge();return}
+  if(!canAdvance()){sfx.err();toast(t('handleBefore',S.need-S.acts));$('deck').animate([{translate:'0'},{translate:'-6px 0'},{translate:'6px 0'},{translate:'0'}],{duration:250});return}
+  closePop();preview(0);
+  let sub=0,hexNew=false;
+  if(S.hard&&onField('CK')){sub=3;S.hp-=3;const el=cardEl('CK');hitFx(3,el?center(el):null);sfx.fire();toast(t('ragT'),3000)}
+  if(S.hard&&onField('SJ'))hexNew=true;
+  if(S.hp<=0){render();after();if(S.over)return}
+  let nw;const gp=P2()?{patch:onField('CA'),anub:onField('CK'),saur:onField('SA')}:null,sjWas=SC()&&onField('SJ'),mp=MU()?{lust:muOn('SK'),egg:onField('EGG'),cook:onField('SJ'),back:[]}:null;
+  commit(()=>{S.turn++;S.acts=0;S.healed=false;S.mulBlock=false;S.red={};if(S.hex>0)S.hex--;if(hexNew)S.hex=2;if(S.chal>0)S.chal--;if(mp)muTurn(mp);if(gp)sgPre(gp);nw=deal();if(mp)muAfterDeal(mp);if(gp)sgPost(gp,nw);
+    if(SC()){if(sjWas&&onField('SJ'))S.siphon++;else if(!onField('SJ'))S.siphon=0}},{summon:['HATCH']});
+  if(mp)muTurnFx(mp,nw);
+  if(gp)sgTurnFx(gp,nw);
+  if(P2()&&S.lkPend&&!nw.some(c=>c&&(bossAb(c)||special(c)||SGBOSS.includes(c.id))))nw.push(null);
+  if(SC()){const dl=nw.length*130+450;
+    if(sjWas&&S.siphon>0){setTimeout(()=>{toast(t('siphonT'),3200);sfx.curse();document.querySelectorAll('#field .card.enemy').forEach(e=>e.animate([{filter:'none'},{filter:'drop-shadow(0 0 14px #7dff6a)'},{filter:'none'}],{duration:800}))},dl)}
+    if(S.whirl&&S.whirl.n>0){const tk=hurt(S.whirl.d);S.whirl.n--;setTimeout(()=>{render();hitFx(tk,null);toast(t('whirlT',tk),3000)},dl)}
+    if(hasW('D10')){const n=nw.filter(x=>kind(x)==='enemy').length,a=Math.min(maxHp(),S.hp+n)-S.hp;if(a>0){S.hp+=a;setTimeout(()=>{render();healFx(a,nameOf({id:'D10',s:'D',r:'10'}))},dl+300)}}
+  }
+  if(hexNew){sfx.curse();toast(t('hexT'),3200)}
+  if(S.hard&&S.hot>0){const n=Math.min(10,S.hp+potion(2))-S.hp;S.hot--;S.hp+=n;setTimeout(()=>{render();healFx(n,t('renewal'))},nw.length*130+500)}
+  onDealt(nw);after();tutDone();
+}
+function muTurn(p){
+  S.weapons.filter(w=>w.minion).forEach(w=>{S.weapons.splice(S.weapons.indexOf(w),1);S.grave.push(...w.stack);S.rage[w.c.id]=(S.rage[w.c.id]||0)+3;const i=S.field.findIndex(x=>!x);if(i>=0)S.field[i]=w.c;else S.deck.unshift(w.c);p.back.push(w.c)});
+  if(p.lust&&onField('SK')){S.lust++;p.lusted=true}else if(!onField('SK'))S.lust=0;
+}
+function muAfterDeal(p){
+  if(p.egg){const e=fieldCard('EGG');if(e){e.v--;if(e.v<=0){S.field[S.field.indexOf(e)]={id:'HATCH',s:'S',r:'50',v:50,art:'HATCH'};p.hatch=true}}}
+  if(p.cook)S.cookPend=true;
+  if(hasW('D9')){S.shield=(S.shield||0)+1;p.shell=true}
+  if(S.chalT){if((S.turn-S.chalT)%2===1){S.tide=S.turn;p.ebb=true}else{const a=Math.min(maxHp(),S.hp+1)-S.hp;S.hp+=a;p.flow=a}}
+}
+function muTurnFx(p,nw){const dl=nw.length*130+450,msgs=[];
+  if(p.back.length){p.back.forEach(c=>{const el=cardEl(c.id);el&&el.animate([{filter:'none'},{filter:'drop-shadow(0 0 18px #ff3b2f) brightness(1.3)'},{filter:'none'}],{duration:900})});msgs.push(t('minionBack',p.back.map(c=>nameOf(c)).join(', ')))}
+  if(p.lusted)msgs.push(t('lustT',S.lust));
+  if(p.ebb)msgs.push(t('ebbT'));
+  if(p.flow)setTimeout(()=>{render();healFx(p.flow,t('flowF'))},dl+300);
+  if(p.shell)setTimeout(()=>{sparks($('hp'),10)},dl);
+  if(p.hatch){msgs.push(t('hatchT'));const h=fieldCard('HATCH');setTimeout(()=>{const el=cardEl('HATCH');if(el){el.animate([{transform:'scale(.4) rotate(-12deg)',opacity:0},{transform:'scale(1.15)',opacity:1},{transform:'none'}],{duration:700,easing:'ease-out'});sparks(el,26)}flash('#c0180caa',.6);sfx.boss()},80);if(h)nw.push(h)}
+  else if(p.egg&&fieldCard('EGG'))msgs.push(t('eggTick',fieldCard('EGG').v));
+  if(msgs.length)setTimeout(()=>{sfx.curse();toast(msgs.join(' '),3800)},dl);
+}
+function mulligan(){
+  if(!canMul())return;closePop();sfx.mul();
+  const ids=S.field.filter(Boolean).map(c=>c.id);
+  commit(()=>{for(let i=0;i<4;i++)if(S.field[i]){if(!S.field[i].hound&&!S.field[i].tok)S.deck.push(S.field[i]);S.field[i]=null}if(S.mu){S.lust=0;S.rage={}}S.turn++;S.acts=0;S.healed=false;S.mulBlock=true;S.red={};if(P2()&&S.boons.bribe){S.boons.bribe=false;S.mulBlock=false;setTimeout(()=>toast(t('bribeT'),3000),600)}},{vanish:ids});
+  setTimeout(()=>{let nw;commit(()=>{nw=deal()},{});onDealt(nw)},480);
+}
+function endGame(win){
+  const sc=score(),k=S.sc?'sc':S.mu?'mu':S.sg?'sg':S.hard?'hc':'std',nb=sc>best[k];if(nb){best[k]=sc;store.set({sc:'best-sc',mu:'best-mu',sg:'best-sg',hc:'best-hc',std:'best'}[k],sc)}
+  if(win)sfx.win();else sfx.over();
+  $('end').className='ov show '+(win?'win':'lose');
+  $('endT').textContent=win?t('victory'):t('gameOver');
+  $('endP').textContent=(S.sc?t('modeSc'):S.mu?t('modeMu'):S.sg?t('modeSg'):S.hard?t('modeHc'):t('modeStd'))+(win?t('winP'):t('loseP'));
+  $('endS').innerHTML=[[sc,nb?t('scoreNew'):t('score')],[best[k],t('bestScore')],[S.kills,t('slain')],[S.turn,t('turns')]].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+
+/* ---------- The Scourge ---------- */
+function eventPop(sub,title,fx){return new Promise(res=>{
+  const sp=$('spot');sp.style.setProperty('--x',innerWidth/2+'px');sp.style.setProperty('--y',innerHeight*.6+'px');sp.style.setProperty('--r','70px');
+  $('spotName').textContent=title;$('spotSub').textContent=sub;$('spotSub').className='sp';$('spotFx').textContent=fx;$('spotFx').style.borderColor='var(--gold)';
+  $('toast').classList.remove('show');sp.classList.add('show','ev');sfx.boss();
+  let done=false;const end=()=>{if(done)return;done=true;sp.classList.remove('show','ev');$('spotX').onclick=null;removeEventListener('keydown',kd);setTimeout(res,150)};
+  const kd=e=>{if(e.key==='Escape'||e.key==='Enter')end()};
+  setTimeout(()=>{$('spotX').onclick=end;addEventListener('keydown',kd);$('spotX').focus({preventScroll:true})},250)})}
+const mkItem=it=>({id:(it==='stone'?'ST':'HW')+(++S.sid),s:'I',r:it==='stone'?'+1':'?',v:0,it,art:it==='stone'?'STONE':'WATER'});
+const mkScarab=()=>({id:'SCB'+(++S.sid),s:'S',r:'2',v:2,art:'SCARAB'});
+function addItems(it,n){for(let i=0;i<n;i++)S.deck.push(mkItem(it));shuffle(S.deck)}
+function findBane(){const w=S.weapons.find(w=>w.c.id==='BANE');if(w)return w.c;return S.field.find(x=>x&&x.id==='BANE')||S.deck.find(x=>x.id==='BANE')||null}
+function sgRise(){
+  lock=true;S.over=true;render();
+  setTimeout(()=>eventPop(t('riseSub'),t('riseT'),t('riseFx')).then(()=>{
+    let pile=[...S.grave];S.weapons.forEach(w=>w.stack.forEach(x=>pile.push({id:x.id,s:x.s,r:x.r,v:VAL(x.r),k:x.k})));
+    pile=pile.filter(x=>x.s!=='D'&&!x.hound&&!x.tok).sort((a,b)=>(a.k||0)-(b.k||0));
+    pile.forEach(x=>{if(x.s==='H')x.taint=(x.taint||0)+1;else x.v=VAL(x.r)});
+    const ids=S.weapons.map(w=>w.c.id);let nw;
+    S.over=false;
+    commit(()=>{S.ph=2;S.weapons=[];S.grave=[];S.deck=[{id:'BANE',s:'D',r:'6',v:6,art:'BANE'},...pile];S.hp=maxHp();shownHP=S.hp;BOONW.forEach(k=>{if(S.boons[k])S.weapons.push({c:{id:'BW_'+k,s:'D',r:'',v:k==='call'?8:0,boon:k,art:'BW_'+k},stack:[],lastV:null,frozen:0,charm:false,boon:k})});S.field=[null,null,null,null,{id:'LK',s:'S',r:'50',v:50,art:'LK'}];S.turn++;S.acts=0;S.healed=false;S.mulBlock=false;S.red={};nw=deal()},{summon:'LK',vanish:ids});
+    flash('#5ea8ffcc',.7);sfx.curse();const el=cardEl('LK');el&&(el.animate([{opacity:0,transform:'scale(.5)',filter:'brightness(3)'},{opacity:1,transform:'none',filter:'none'}],{duration:900,easing:'ease-out'}),sparks(el,30));
+    const earned=Object.keys(BOON_OF).filter(id=>S.boons[BOON_OF[id]]);
+    (async()=>{await new Promise(r=>setTimeout(r,1000));for(const id of earned){const k=BOON_OF[id],[bn,bx]=BOONL()[k];await eventPop(t('spiritSub'),bn,t('spiritFx',nameOf(TUT_C(id),'sg'),bn,bx))}
+      lock=false;onDealt([fieldCard('LK'),...nw]);render()})();
+  }),500)}
+function sgSlay(c,w,idx,fx,kv){
+  fx.sg=true;
+  if(c.id==='LK'){S.lkDead=true;return}
+  if(w&&w.boon==='call')S.weapons.splice(S.weapons.indexOf(w),1);
+  if(c.cured){S.deck.push(c);return}
+  if(c.id==='SK'){const dv=c.aw===2?0:c.aw===1?1:3;c.v-=dv;if(c.v<=0){c.v=VAL(c.r);addItems('water',2);fx.ktGone=true}else{if(c.aw)S.deck.splice(rand(S.deck.length+1),0,c);else S.deck.splice(Math.min(3,S.deck.length),0,c);fx.kt=c.v;fx.ktRand=!!c.aw}}
+  else if(c.id==='CK'){S.deck.push(c);for(let i=0;i<(c.aw?5:3);i++)S.deck.push(mkScarab());shuffle(S.deck);fx.scarabs=true}
+  else S.deck.push(c);
+  const r=+c.r;if(c.adh)return;
+  if(r===2||r===3){addItems('stone',2);fx.stones=true}
+  if(r>=8&&r<=10){addItems('water',1);fx.water=true}
+  if(c.id==='CA'){S.maxHp++;S.hp++;fx.patch=true}
+}
+function sgKillFx(fx){
+  if(fx.stones){toast(t('stonesT'),2600);sparks($('deck').querySelector('.box'),10)}
+  if(fx.water){toast(t('waterT'),2600);sparks($('deck').querySelector('.box'),10)}
+  if(fx.scarabs){toast(t('scarabT'),3200);sfx.hound()}
+  if(fx.kt){toast(fx.ktRand?t('ktRandT',fx.kt):t('sgKtT',fx.kt),3200);sfx.curse()}
+  if(fx.ktGone){toast(t('ktGoneT'),3400);sfx.soul()}
+  if(fx.patch){toast(t('patchT'),3200);sparks($('hp'),16);sfx.soul()}
+}
+function burnItems(which,cntAct){const its=S.field.filter(x=>x&&x.it&&which.includes(x.it));if(!its.length)return 0;
+  its.forEach(x=>{const el=cardEl(x.id);el&&sparks(el,14)});commit(()=>{its.forEach(x=>{take(x);if(cntAct)S.acts++})},{vanish:[]});return its.length}
+function sgAwaken(b){if(!SGBOSS.includes(b.id)||b.cured)return;const v=baneV();b.aw=v>=20?2:v>=10?1:0;b.awv=b.aw===2?10:b.aw===1?5:0}
+function sgDealt(b){
+  if(b.cured)return;const aw=b.aw||0;
+  if(b.id==='CJ'){const bn=findBane();if(bn)bn.v=Math.max(1,bn.v-[2,4,6][aw]);burnItems(aw===2?['stone','water']:['stone'],true);render();sfx.curse();flash('#7dff6aaa',.5);toast(t('oozeT'),3600)}
+  if(b.id==='SJ'){let n=burnItems(['stone','water'],true);if(aw){const hs=S.field.filter(x=>x&&x.s==='H');const eat=aw===2?hs:hs.length?[hs.reduce((a,x)=>x.v>a.v?x:a)]:[];if(eat.length){commit(()=>{eat.forEach(h=>{take(h);S.acts++})},{});n+=eat.length}if(aw===2&&n){b.v+=2*n;render()}}if(n){sfx.hound();toast(t('devourT',n),3200)}}
+  if(b.id==='SQ'){const n=burnItems(['stone','water'],true);if(n){sfx.ice();flash('#bfe6ffaa',.5);toast(t('frozenT',n),3200)}
+    if(aw){const w=S.weapons.find(w=>w.c.id==='BANE');if(w){w.frozen=S.turn;render();sfx.ice();toast(t('gripT'),3200)}}
+    if(aw===2){const tk=hurt(3);render();const el=cardEl('SQ');hitFx(tk,el?center(el):null)}}
+  if(b.id==='CK'){const tk=hurt([3,5,7][aw]);render();const el=cardEl('CK');hitFx(tk,el?center(el):null);toast(t('impaleN',[3,5,7][aw]),3000)}
+  if(b.id==='CQ'&&aw){const n=aw,ad=[];for(let i=0;i<n;i++){const v=2+rand(4);ad.push({id:'AD'+(++S.sid),s:'S',r:String(v),v,art:'ADH'+v,adh:true})}
+    ad.forEach(a=>S.deck.splice(rand(S.deck.length+1),0,a));render();showCards(t('adhN'),t('adhP',n),ad)}
+  if(b.id==='SK'&&aw===2){const i=S.field.findIndex((x,j)=>j<4&&!x);if(i>=0){const id='AB'+(++S.sid);commit(()=>{S.field[i]={id,s:'C',r:'4',v:4,art:'ABOM'}},{summon:id});const el=cardEl(id);el&&sparks(el,16);toast(t('abomT'),3000)}}
+}
+function showCards(title,text,cards){$('peekT').textContent=title;$('peekP').textContent=text;$('peekC').innerHTML=cards.map(c=>cardHTML(c,'','',kind(c)==='enemy'?c.v:null)).join('');show('peek');sfx.curse()}
+async function sgPower(){if(!P2())return;const tr=Math.floor(baneV()/10);if(tr>(S.minTier||0)){S.minTier=tr;render();lock=true;document.querySelectorAll('#field .card.enemy').forEach(e=>e.animate([{filter:'none'},{filter:'drop-shadow(0 0 16px #5ea8ff) brightness(1.3)'},{filter:'none'}],{duration:900}));
+    await eventPop(t('growSub'),t('growT'),t('growFx',tr*8));lock=false;render()}sgCheckWake()}
+function sgCheckWake(){if(!P2()||S.lkAwake||baneV()<25)return;S.lkAwake=true;S.lkDeals=0;render();const el=cardEl('LK');el&&(sparks(el,30),el.animate([{filter:'none'},{filter:'brightness(1.8) drop-shadow(0 0 30px #5ea8ff)'},{filter:'none'}],{duration:1200}));
+  lock=true;eventPop(t('lkWakeSub'),t('lkWakeT'),t('lkWakeFx')).then(()=>{lock=false;render()})}
+async function sgArthas(){const acts=S.lkPend||[];S.lkPend=null;
+  for(const a of acts){if(!S||S.over)return;
+    if(a==='winter'){const d=S.hp>=maxHp()?3:2;await eventPop(t('lkSub'),t('winterT'),t('winterFx',d));const tk=hurt(d);render();const el=cardEl('LK');hitFx(tk,el?center(el):null);flash('#bfe6ffcc',.6);sfx.ice()}
+    if(a==='raise'){const bs=S.deck.filter(x=>SGBOSS.includes(x.id)&&!x.cured);if(!bs.length)continue;let i=S.field.findIndex((x,j)=>j<4&&!x);let out=null;if(i<0){const rs=S.field.filter((x,j)=>j<4&&x&&kind(x)==='enemy'&&!SGBOSS.includes(x.id));if(rs.length){out=rs.reduce((m,x)=>ev(x)<ev(m)?x:m);i=S.field.indexOf(out)}}const b=bs[rand(bs.length)];
+      await eventPop(t('lkSub'),t('raiseT'),t('raiseFx',nameOf(b)));if(i<0){S.deck.splice(S.deck.indexOf(b),1);S.deck.unshift(b);render();continue}commit(()=>{S.deck.splice(S.deck.indexOf(b),1);if(out)S.deck.push(out);S.field[i]=b;sgAwaken(b)},{summon:b.id,vanish:out?[out.id]:[]});const el=cardEl(b.id);el&&(sparks(el,24),el.animate([{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'none'}],{duration:600}));sfx.curse()}
+    if(a==='gamble')await gamble();
+  }
+  after()}
+function gamble(){return new Promise(res=>{
+  const opts=[0,1,2].map(()=>['stone','potion','curse'][rand(3)]);let picked=false;
+  $('peekT').textContent=t('gambleT');$('peekP').textContent=t('gambleP');
+  $('peekC').innerHTML=opts.map((o,i)=>`<div class="gcard" data-i="${i}"><span>?</span></div>`).join('');$('peekX').hidden=true;show('peek');sfx.boss();
+  const label=o=>({stone:t('gStone'),potion:t('gPotion'),curse:t('gCurse')})[o];
+  $('peekC').querySelectorAll('.gcard').forEach(el=>el.onclick=()=>{if(picked)return;picked=true;const i=+el.dataset.i,o=opts[i];
+    $('peekC').querySelectorAll('.gcard').forEach((g,j)=>{g.classList.add('open',opts[j],j===i?'pick':'no');g.innerHTML=`<b>${{stone:'+2',potion:'+4',curse:'−2'}[opts[j]]}</b><small>${label(opts[j])}</small>`});
+    if(o==='stone'){const bn=findBane();if(bn)bn.v+=2;sfx.equip()}else if(o==='potion'){const a=Math.min(maxHp(),S.hp+4)-S.hp;S.hp+=a;sfx.heal()}else{S.hp-=2;sfx.hit(2)}
+    render();$('peekP').textContent=t('gambleR',label(o));$('peekX').hidden=false;
+    $('peekX').onclick=()=>{hide('peek');$('peekX').onclick=()=>hide('peek');sgPower();res()}});
+})}
+function sgPre(p){
+  if(p.anub&&onField('CK')&&!fieldCard('CK').cured){const i=S.field.findIndex(x=>x&&x.id==='CK'),a=S.field[i];S.field[i]=mkScarab();S.deck.splice(rand(S.deck.length+1),0,a);p.burrowed=true}
+}
+function sgPost(p,nw){
+  if(p.patch&&onField('CA')&&!fieldCard('CA').cured){const pw=fieldCard('CA');p.hate=hurt([2,4,6][pw.aw||0]);if(pw.aw===2)pw.v+=2}
+  if(S.lkAwake){S.lkDeals++;const a=[];if(S.lkDeals%4===0)a.push('winter');if(S.lkDeals%6===0)a.push('raise');if(S.lkDeals%5===0)a.push('gamble');if(a.length)S.lkPend=a}
+  if(p.saur&&onField('SA')&&!fieldCard('SA').cured&&!fieldCard('SA').aw){const n=nw.filter(x=>kind(x)==='enemy').length;if(n){S.field.find(x=>x&&x.id==='SA').v+=n;p.saurN=n}}
+}
+function sgTurnFx(p,nw){const dl=nw.length*130+450;
+  if(p.burrowed)setTimeout(()=>{toast(t('burrowT'),3200);sfx.hound()},dl);
+  if(p.hate!=null)setTimeout(()=>{render();const el=cardEl('CA');hitFx(p.hate,el?center(el):null);toast(t('hateN',p.hate),3000)},dl+200);
+  if(p.saurN)setTimeout(()=>{toast(t('saurT',p.saurN),3000);sfx.curse();const el=cardEl('SA');el&&el.animate([{filter:'none'},{filter:'drop-shadow(0 0 18px #ff3b2f)'},{filter:'none'}],{duration:800})},dl+600);
+}
+function sharpen(c,wi){const w=S.weapons[wi];if(!w)return;commit(()=>{take(c);w.c.v+=2;S.acts++},{});sfx.equip();const el=cardEl('BANE');el&&sparks(el,16);toast(t('sharpT',w.c.v),2600);after();sgPower()}
+function holyOn(c,id){const e=fieldCard(id);if(!e)return;let v;
+  commit(()=>{take(c);S.acts++;if(e.id==='SA')S.red[e.id]=(S.red[e.id]||0)+3;else e.v=Math.max(1,e.v-1);v=ev(e)},{});
+  sfx.heal();const el=cardEl(id);el&&(sparks(el,16),el.animate([{filter:'brightness(2.2)'},{filter:'none'}],{duration:700}));toast(e.id==='SA'?t('holySaT'):t('holyT',nameOf(e),v),3000);after()}
+function salts(c){const a=maxHp()-S.hp;commit(()=>{take(c);S.hp=maxHp();S.acts++},{});healFx(a);after()}
+function boonUse(c,wi){const w=S.weapons[wi];if(!w)return;const b=w.boon,n=nameOf(c),el=cardEl(c.id);el&&sparks(el,20);
+  commit(()=>{S.weapons.splice(wi,1);S.acts++;if(b==='purge')take(c);else if(b==='banish'){take(c);S.deck.push(c)}else if(b==='cure')c.cured=true},{vanish:b==='banish'?[c.id]:[]});
+  sfx.soul();flash(b==='cure'?'#ffe3a0aa':'#cfeaffaa',.5);toast(t(b+'T',b==='cure'?nameOf(c):n),3200);after()}
+function bless(c){const n=1+rand(5),a=Math.min(maxHp(),S.hp+n)-S.hp;commit(()=>{take(c);S.hp+=a;S.acts++},{});healFx(a);toast(t('blessT',a),2600);after()}
+
+/* ---------- popover ---------- */
+let popCard=null;
+function openPop(c,el){
+  popCard=c;const p=$('pop');let h='';
+  if(kind(c)==='heart'){const n=healAmt(c.v),sp=special(c);
+    h=`<h3>${nameOf(c)}</h3><p>Restores ${potion(c.v)} health${n<potion(c.v)?` (only ${n} needed)`:''}.${S.hard&&S.hex>0?'<br><span class="warn">Hexed: potions heal a quarter.</span>':''}${sp?`<br><b style="color:#ffe3a0">${SPECIALL()[c.id][0]}:</b> ${SPECIALL()[c.id][1]}`:''}${S.healed?'<br><span class="warn">Already healed this turn.</span>':''}</p><div class="bts"><button class="gold" data-a="use" ${S.healed?'disabled':''}>Use (+${n})</button><button data-a="discard">Discard</button><button data-a="x">Cancel</button></div>`}
+  else{const d=dmgB(c),ok=S.weapons.filter(w=>legal(w,c)),bestD=ok.length?Math.min(...ok.map(w=>dmgW(c,w))):null,bare=bareOK(c);
+    const ab=S.hard&&BOSSL()[c.id]?`<br><b style="color:#ffb3a8">${BOSSL()[c.id][0]}:</b> ${BOSSL()[c.id][1]}`:'';
+    h=`<h3>${nameOf(c)} · ${c.r}${SYM[c.s]}</h3><p>Value ${ev(c)}${ev(c)<c.v?` (sundered from ${c.v})`:''}${bonus(c)?', +1 from War Cry':''}. ${ok.length?`Drag it onto a weapon to reduce damage (best: ${bestD}).`:S.weapons.length?'No equipped weapon can hit it.':'You have no weapons.'}${ab}${bare&&d>=S.hp?'<br><span class="warn">Fighting barehanded will kill you'+(S.hard&&onField('H10')?' (your Soulstone will save you)':'')+'.</span>':''}</p><div class="bts"><button class="red" data-a="fight" ${bare?'':'disabled'}>${bare?`Fight barehanded (−${d})`:'Must use a weapon'}</button><button data-a="x">Cancel</button></div>`;
+    if(bare)preview(d)}
+  p.innerHTML=h;p.classList.add('show');
+  if(mode==='pc'){const r=el.getBoundingClientRect(),pw=250,ph=p.offsetHeight;let x=r.left+r.width/2-pw/2;x=Math.max(8,Math.min(innerWidth-pw-8,x));let y=r.top-ph-12;if(y<8)y=Math.min(innerHeight-ph-8,r.bottom+12);p.style.left=x+'px';p.style.top=y+'px'}
+}
+function closePop(){$('pop').classList.remove('show','info');if(popCard)preview(0);popCard=null}
+$('pop').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(a==='x'&&!popCard){closePop();return}if(!a||!popCard)return;const c=popCard,el=cardEl(c.id);closePop();
+  if(a==='use')heal(c);else if(a==='discard')discard(c);else if(a==='fight'&&el)fightBare(c,el)});
+function closeAll(){closePop();document.querySelectorAll('.ov').forEach(o=>o.classList.remove('show'))}
+
+/* ---------- input: hover preview, drag to play ---------- */
+let drag=null,zoneEl=null;
+const fieldCard=id=>S.field.find(x=>x&&x.id===id);
+function previewGain(n){const hp=Math.max(0,S?S.hp:0);document.querySelectorAll('#pips .pip').forEach((p,k)=>p.classList.toggle('gain',n>0&&k>=hp&&k<hp+n))}
+function clearPreview(){preview(0);previewGain(0)}
+$('field').addEventListener('pointerover',e=>{if(drag||!S||S.over||e.pointerType!=='mouse')return;const el=e.target.closest('.card.enemy');if(!el)return;const c=fieldCard(el.dataset.id);if(c)preview(bareOK(c)?dmgB(c):0)});
+$('field').addEventListener('pointerout',e=>{if(drag||e.pointerType!=='mouse')return;const el=e.target.closest('.card.enemy');if(el&&!el.contains(e.relatedTarget))preview(0)});
+/* which drop zone is under the pointer, and what dropping there would do */
+function zoneAt(x,y,c){
+  const el=document.elementFromPoint(x,y);if(!el)return null;const k=kind(c);
+  const z=zoneRaw(el,c,k);
+  if(z&&z.ok&&S.tut!=null){const m=tutAllow(c,z);if(m)return{...z,ok:false,msg:m}}
+  return z;
+}
+function zoneRaw(el,c,k){
+  if(k==='item'){
+    if(el.closest('#grave'))return{t:'discard',el:$('grave').querySelector('.box'),ok:true};
+    if(c.it==='stone'){const ws=el.closest('.wstack');if(ws){const wi=+ws.dataset.w;return S.weapons[wi].c.id==='BANE'?{t:'sharpen',el:ws,wi,ok:true}:{t:'sharpen',el:ws,ok:false,msg:t('onlyBane')}}
+      if(el.closest('#wrow')){const wi=S.weapons.findIndex(w=>w.c.id==='BANE');return wi>=0?{t:'sharpen',el:$('wrow'),wi,ok:true}:{t:'sharpen',el:$('wrow'),ok:false,msg:t('noBane')}}}
+    if(c.it==='salts'){const z=el.closest('#hud')||el.closest('#wrow');if(z)return{t:'salts',el:z.id==='hud'?$('hp'):z,ok:true}}
+    if(c.it==='water'){const ce=el.closest('#field .card.enemy');if(ce){const e=fieldCard(ce.dataset.id);return (e.id==='CA'&&!e.cured)||(e.id==='SA'&&e.aw===2)?{t:'holy',el:ce,ok:false,msg:e.id==='SA'?t('saurImmune'):t('patchImmune')}:{t:'holy',el:ce,id:e.id,ok:true}}
+      const z=el.closest('#hud')||el.closest('#wrow');if(z)return{t:'bless',el:z.id==='hud'?$('hp'):z,ok:true}}
+    return null}
+  if(k==='enemy'){
+    const ws=el.closest('.wstack');
+    if(ws){const wi=+ws.dataset.w,w=S.weapons[wi];if(w.boon&&w.boon!=='call'){if(c.id==='LK')return{t:'boon',el:ws,ok:false,msg:t('noLk')};if(w.boon==='cure'&&(c.cured||c.art||c.hound))return{t:'boon',el:ws,ok:false,msg:t('noCure')};return{t:'boon',el:ws,wi,b:w.boon,ok:true}}return legal(w,c)?{t:'weapon',el:ws,wi,ok:true}:{t:'weapon',el:ws,ok:false,msg:whyNot(w,c)}}
+    if(el.closest('#fists'))return bareOK(c)?{t:'fists',el:$('fists'),ok:true}:{t:'fists',el:$('fists'),ok:false,msg:bareWhy(c)};
+    if(el.closest('#wrow'))return bareOK(c)?{t:'fists',el:$('wrow'),ok:true}:{t:'fists',el:$('wrow'),ok:false,msg:bareWhy(c)};
+  }
+  if(k==='weapon'&&el.closest('#wrow'))return{t:'equip',el:$('wrow'),ok:true};
+  if(k==='heart'){
+    if(el.closest('#grave'))return{t:'discard',el:$('grave').querySelector('.box'),ok:true};
+    if(SC()&&c.id==='H8'&&el.closest('#wrow'))return{t:'equip',el:$('wrow'),ok:true};
+    if(MU()&&c.id==='H10'){const ce=el.closest('#field .card.enemy');if(ce&&ce.dataset.id!=='H10')return{t:'conch',el:ce,id:ce.dataset.id,ok:true}}
+    const z=el.closest('#wrow')||el.closest('#hud');
+    if(z&&scOn('SQ'))return{t:'drink',el:z.id==='hud'?$('hp'):z,ok:false,msg:t('doanNo')};
+    if(z){const ze=z.id==='hud'?$('hp'):z;return S.healed?{t:'drink',el:ze,ok:false,msg:t('healedZone')}:{t:'drink',el:ze,ok:true}}
+  }
+  return null;
+}
+function dragMsg(c,z){
+  const k=kind(c);
+  if(k==='item'){if(z&&!z.ok)return z.msg;if(z&&z.t==='sharpen')return t('dSharpen');if(z&&z.t==='holy'){const e=fieldCard(z.id);return e.id==='SA'?t('dHolySa'):t('dHoly',nameOf(e))}if(z&&z.t==='bless')return t('dBless');if(z&&z.t==='salts')return t('dSalts');if(z&&z.t==='boon'){const e=nameOf(c);return t({purge:'dPurge',banish:'dBanish',cure:'dCure'}[z.b],e)}if(z&&z.t==='discard')return t('dropDiscard');return c.it==='stone'?t('dItemS'):t('dItem')}
+  if(k==='weapon')return t('dEquip',nameOf(c));
+  if(k==='heart'){if(z&&!z.ok)return z.msg;if(z&&z.t==='conch')return t('dConchOn',nameOf(fieldCard(z.id)));if(MU()&&c.id==='H10'&&!z)return t('dConch');if(z&&z.t==='equip')return t('dEquip',nameOf(c));if(SC()&&c.id==='H8'&&!z)return t('dFaith');return S.healed?t('dHealed'):t('dDrink',healOf(c))}
+  if(z&&z.t==='boon')return z.ok?t({purge:'dPurge',banish:'dBanish',cure:'dCure'}[z.b],nameOf(c)):z.msg;
+  if(z&&z.t==='weapon')return z.ok?t('dAttack',nameOf(S.weapons[z.wi].c),red1(dmgW(c,S.weapons[z.wi]))):z.msg;
+  if(z&&z.t==='fists')return z.ok?t('dFists',red1(dmgB(c))):z.msg;
+  return bareOK(c)?t('dEnemy',red1(dmgB(c))):(mogImm(c)?t('mogImm'):t('dOnyx'));
+}
+function setZone(z){
+  if(zoneEl)zoneEl.classList.remove('zok','zno','ok','no');zoneEl=z?z.el:null;
+  if(z)z.el.classList.add(z.el.classList.contains('wstack')?(z.ok?'ok':'no'):(z.ok?'zok':'zno'));
+}
+function endDragUI(){setZone(null);clearPreview();document.body.classList.remove('dragging','drag-enemy','drag-weapon','drag-heart');$('wmsg').textContent=''}
+function hint(c,el){
+  const k=kind(c);let m;
+  if(k==='item'){toast(`${nameOf(c)}: ${SGITL()[c.it][1]}`,4200);el.animate([{translate:'0 0'},{translate:'0 -14px'},{translate:'0 0'}],{duration:500});return}
+  if(k==='heart')m=MU()&&c.id==='H10'?t('hConch',nameOf(c)):(SC()&&c.id==='H8'?t('hFaith',nameOf(c)):t('hHeart',nameOf(c),healOf(c)))+(special(c)&&!(SC()&&c.id==='H8')?` ${specAb(c)[0]}: ${specAb(c)[1]}`:'');
+  else m=t('hEnemy',nameOf(c),ev(c),red1(dmgB(c)))+(bossAb(c)?` ${bossAb(c)[0]}: ${bossAb(c)[1]}`:'');
+  toast(m,4200);el.animate([{translate:'0 0'},{translate:'0 -14px'},{translate:'0 0'},{translate:'0 -7px'},{translate:'0 0'}],{duration:600,easing:'ease-out'});
+  const tg=k==='heart'?$('hp'):$('wrow');tg.animate([{boxShadow:'0 0 0 0 #e2b052'},{boxShadow:'0 0 0 4px #e2b052,0 0 30px #e2b052'},{boxShadow:'0 0 0 0 #e2b052'}],{duration:900});
+  if(k==='enemy')preview(bareOK(c)?dmgB(c):0);else if(!S.healed)previewGain(healOf(c));setTimeout(clearPreview,1600);
+}
+$('field').addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.card');if(!el||!S||S.over||lock||performance.now()<busy)return;
+  actx();drag={el,c:fieldCard(el.dataset.id),x:e.clientX,y:e.clientY,moved:false};
+});
+addEventListener('pointermove',e=>{
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved){if(Math.hypot(dx,dy)<7)return;drag.moved=true;stopGhost();drag.el.classList.add('dragging');clearPreview();sfx.pick();document.body.classList.add('dragging','drag-'+kind(drag.c));if(kind(drag.c)==='item')document.body.classList.add(drag.c.it==='water'?'drag-heart':'drag-weapon');if(SC()&&drag.c.id==='H8')document.body.classList.add('drag-weapon')}
+  e.preventDefault();edgeScroll(e.clientX,e.clientY);
+  drag.el.style.transform=`translate(${dx}px,${dy}px) rotate(${Math.max(-8,Math.min(8,dx*.03))}deg) scale(1.06)`;
+  const z=zoneAt(e.clientX,e.clientY,drag.c);setZone(z);$('wmsg').textContent=dragMsg(drag.c,z);
+  clearPreview();
+  if(z&&z.ok){if(z.t==='weapon')preview(dmgW(drag.c,S.weapons[z.wi]));else if(z.t==='fists')preview(dmgB(drag.c));else if(z.t==='drink')previewGain(healOf(drag.c))}
+},{passive:false});
+let edgeV=0,edgeRaf=0;
+function edgeScroll(x,y){const wp=$('weapons'),r=wp.getBoundingClientRect(),m=Math.min(90,r.width*.15);
+  edgeV=(y>r.top-30&&y<r.bottom+30)?(x<r.left+m?-Math.ceil((r.left+m-x)/6):x>r.right-m?Math.ceil((x-(r.right-m))/6):0):0;
+  if(edgeV&&!edgeRaf){const step=()=>{if(!edgeV||!drag){edgeRaf=0;return}wp.scrollLeft+=edgeV;edgeRaf=requestAnimationFrame(step)};edgeRaf=requestAnimationFrame(step)}}
+addEventListener('pointerup',e=>{
+  edgeV=0;
+  if(!drag)return;const d=drag;drag=null;
+  if(lp&&lp.fired){lp=null;return}
+  if(!d.moved&&e.pointerType==='mouse'&&S.tut==null){showInfo(d.c,d.el);return}
+  if(!d.moved){if(kind(d.c)==='weapon'){const m=S.tut!=null&&tutAllow(d.c,{t:'equip'});if(m){sfx.err();toast(m);return}equip(d.c);tutDone()}else hint(d.c,d.el);return}
+  const z=zoneAt(e.clientX,e.clientY,d.c);endDragUI();
+  if(z&&z.ok){d.el.classList.remove('dragging');tutDone();
+    if(z.t==='weapon')return fightWith(d.c,z.wi);
+    if(z.t==='fists')return fightBare(d.c,d.el);
+    if(z.t==='equip')return equip(d.c);
+    if(z.t==='drink')return heal(d.c);
+    if(z.t==='discard')return discard(d.c);
+    if(z.t==='sharpen')return sharpen(d.c,z.wi);
+    if(z.t==='holy')return holyOn(d.c,z.id);
+    if(z.t==='bless')return bless(d.c);
+    if(z.t==='salts')return salts(d.c);
+    if(z.t==='boon')return boonUse(d.c,z.wi);
+    if(z.t==='conch')return conch(d.c,z.id)}
+  if(z&&!z.ok){sfx.err();toast(z.msg,3200);if(z.t==='weapon')bigX();tutFail(d.c,z)}
+  const tf=d.el.style.transform;d.el.classList.remove('dragging');d.el.style.transform='';
+  d.el.animate([{transform:tf},{transform:'none'}],{duration:320,easing:'cubic-bezier(.3,1.3,.5,1)'});
+});
+addEventListener('pointercancel',()=>{endDragUI();if(drag){drag.el.classList.remove('dragging');drag.el.style.transform='';drag=null}});
+$('deck').querySelector('.box').addEventListener('click',()=>{actx();nextTurn()});
+$('deck').querySelector('.box').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')nextTurn()});
+document.addEventListener('pointerdown',e=>{if($('pop').classList.contains('show')&&!e.target.closest('#pop'))closePop()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closePop();hide('peek')}});
+$('peekX').onclick=()=>hide('peek');
+
+
+/* ---------- card info (PC click / touch long-press) ---------- */
+function infoHTML(c,w){
+  const k=kind(c),ab=[];let main='';
+  const sym=c.r&&SYM[c.s]?` · ${c.id==='BANE'?c.v:c.r}${SYM[c.s]}`:'';
+  if(w){
+    if(w.minion)main=t('iMinion',w.mhp);
+    else if(w.boon)main=BOONL()[w.boon][1];
+    else{main=t('iWeapon',block(w,{id:'',v:0}));main+=(w.c.id==='BANE'?'':' '+(w.lastV!=null?t('iChain',rankOf(w.lastV)):t('iFresh')))}
+    const sa=specAb(w.c);if(sa&&!w.boon)ab.push(sa);
+  }else if(k==='weapon'){main=t('iWeaponF',c.v);const sa=specAb(c);if(sa)ab.push(sa)}
+  else if(k==='heart'){main=t('iHeart',dispHeal(c))+(c.taint?' '+t('iTaint'):'');const sa=specAb(c);if(sa)ab.push(sa)}
+  else if(k==='item'){main=SGITL()[c.it][1]}
+  else{const onF=onField(c.id),v=onF?ev(c):c.v;main=t('iEnemy',v);const ba=bossAb(c);if(ba)ab.push(ba)}
+  return `<h3>${nameOf(c)}${sym}</h3><p>${main}${ab.map(([n,x])=>`<span class="ab"><b>${n}:</b> ${x}</span>`).join('')}</p><div class="bts"><button data-a="x">${t('gotIt')}</button></div>`}
+function showInfo(c,el,w){
+  if(!c)return;closePop();const p=$('pop');p.innerHTML=infoHTML(c,w);p.classList.add('show','info');popCard=null;sfx.pick();
+  if(mode==='pc'&&el){const r=el.getBoundingClientRect(),pw=290,ph=p.offsetHeight;let x=r.left+r.width/2-pw/2;x=Math.max(8,Math.min(innerWidth-pw-8,x));let y=r.top-ph-12;if(y<8)y=Math.min(innerHeight-ph-8,r.bottom+12);p.style.left=x+'px';p.style.top=y+'px'}
+}
+let lp=null;
+function lpStart(e,get){if(e.pointerType==='mouse'){lp=null;return}const x=e.clientX,y=e.clientY;clearTimeout(lp&&lp.t);lp={x,y,t:setTimeout(()=>{const r=get();if(!r)return;if(drag){drag.el.classList.remove('dragging');drag.el.style.transform='';endDragUI();drag=null}lp.fired=true;showInfo(r.c,r.el,r.w);navigator.vibrate&&navigator.vibrate(15)},480)}}
+addEventListener('pointermove',e=>{if(lp&&!lp.fired&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>9){clearTimeout(lp.t);lp=null}},{passive:true});
+addEventListener('pointerup',()=>{if(lp&&!lp.fired){clearTimeout(lp.t);lp=null}},true);
+$('field').addEventListener('pointerdown',e=>{const el=e.target.closest('.card');if(!el||!S)return;lpStart(e,()=>({c:fieldCard(el.dataset.id),el}))},true);
+function wCard(el){const ws=el.closest('.wstack');if(!ws)return null;const w=S.weapons[+ws.dataset.w];if(!w)return null;const id=el.dataset.id;return id===w.c.id?{c:w.c,w,el}:{c:w.stack.find(x=>x.id===id)||w.c,el}}
+$('weapons').addEventListener('pointerdown',e=>{const el=e.target.closest('.card,.ktag');if(!el||!S)return;lpStart(e,()=>wCard(el))});
+$('weapons').addEventListener('click',e=>{if(lp&&lp.fired)return;const el=e.target.closest('.card,.ktag');if(!el||!S||drag)return;const r=wCard(el);r&&showInfo(r.c,r.el,r.w)});
+addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.card'))e.preventDefault()});
+
+/* ---------- tutorial ---------- */
+const N=id=>`<b>${nameOf({id,s:id[0],r:id.slice(1)})} (${id.slice(1)}${SYM[id[0]]})</b>`;
+const TUT=[
+ {es:()=>`¡Bienvenido! Cada turno se reparten cuatro cartas a la mesa. Los <b>♦ Diamantes</b> son armas, los <b>♥ Corazones</b> son pociones, y los <b>♣ Tréboles</b> y las <b>♠ Picas</b> son enemigos. Debes usar al menos 3 cartas cada turno. Todo se hace <b>arrastrando</b>.`,text:()=>`Welcome! Each turn, four cards are dealt to the field. <b>♦ Diamonds</b> are weapons, <b>♥ Hearts</b> are potions, and <b>♣ Clubs</b> and <b>♠ Spades</b> are enemies. You must handle at least 3 cards each turn. Everything is done by <b>dragging</b>.`,btn:'next'},
+ {es:()=>`Arrastra ${N('D7')} hacia arriba, a la zona de armas, para equiparlo.`,text:()=>`Drag the ${N('D7')} up into the weapon area to equip it.`,allow:{card:'D7',zone:'equip'},hl:['card:D7','wrow'],ghost:['card:D7','wrow']},
+ {es:()=>`Las armas se quedan toda la partida y puedes llevar todas las que quieras. Equipa también ${N('D4')}.`,text:()=>`Weapons stay all game, and you can carry as many as you like. Equip the ${N('D4')} too.`,allow:{card:'D4',zone:'equip'},hl:['card:D4','wrow'],ghost:['card:D4','wrow']},
+ {es:()=>`¡Al ataque! Arrastra ${N('C5')} sobre el Lucero del alba. Un arma bloquea tanto daño como su número, así que el 7 bloquea los 5. No recibes nada.`,text:()=>`Attack! Drag the ${N('C5')} onto the Morning Star. A weapon blocks damage equal to its number, so 7 blocks all 5. You take nothing.`,allow:{card:'C5',zone:'weapon',w:'D7'},hl:['card:C5','w:D7'],ghost:['card:C5','w:D7']},
+ {es:()=>`El Jabaespín ahora está sobre el Lucero del alba, así que esa arma solo puede golpear enemigos <b>menores que 5</b>. Prueba a arrastrar ${N('S9')} sobre el Lucero del alba y mira qué pasa.`,text:()=>`The Quilboar now sits on the Morning Star, so that weapon can only hit enemies <b>lower than 5</b>. Try dragging the ${N('S9')} onto the Morning Star and see what happens.`,fail:{card:'S9',w:'D7'},hl:['card:S9','w:D7'],ghost:['card:S9','w:D7']},
+ {es:()=>`Bloqueado, porque 9 no es menor que 5. Suelta ${N('S9')} sobre la Espada ancha de acero. Bloquea 4 de los 9, así que perderás 5 de salud. Mientras arrastras, la salud que perderías se vuelve rojo oscuro.`,text:()=>`Blocked, because 9 isn't lower than 5. Drop the ${N('S9')} on the Steel Broadsword instead. It blocks 4 of the 9, so you'll lose 5 health. While you drag, the health you'd lose turns dark red.`,allow:{card:'S9',zone:'weapon',w:'D4'},hl:['card:S9','w:D4'],ghost:['card:S9','w:D4']},
+ {es:()=>`Ya usaste las cuatro cartas. Haz clic en el <b>mazo</b> de la derecha para repartir el siguiente turno.`,text:()=>`You've handled all four cards. Click the <b>deck</b> on the right to deal the next turn.`,allow:{deal:true},hl:['deck']},
+ {es:()=>`Estás herido. Arrastra ${N('H4')} a tu <b>barra de salud</b> (o a la zona de armas) para beberla. Los recuadros verdes muestran lo que ganarás.`,text:()=>`You're hurt. Drag the ${N('H4')} onto your <b>health bar</b> (or up into the weapon area) to drink it. Green pips show what you'll gain.`,allow:{card:'H4',zone:'drink'},hl:['card:H4','hp'],ghost:['card:H4','hp']},
+ {es:()=>`Solo puedes beber <b>una poción por turno</b>. Arrastra ${N('H3')} a la <b>Pila de descarte</b> para tirarla. (También podrías dejarla en la mesa para el siguiente turno.)`,text:()=>`You can only drink <b>one potion per turn</b>. Drag the ${N('H3')} onto the <b>Discard pile</b> to throw it away. (You could also leave it on the field for next turn.)`,allow:{card:'H3',zone:'discard'},hl:['card:H3','grave'],ghost:['card:H3','grave']},
+ {es:()=>`Las armas siguen encadenando hacia abajo. La última víctima del Lucero del alba fue un 5, y 3 es menor, así que arrastra ${N('S3')} sobre él. ¡Victoria gratis!`,text:()=>`Weapons keep chaining downward. The Morning Star's last kill was 5, and 3 is lower, so drag the ${N('S3')} onto it. Free kill!`,allow:{card:'S3',zone:'weapon',w:'D7'},hl:['card:S3','w:D7'],ghost:['card:S3','w:D7']},
+ {es:()=>`¿Ninguna arma sirve, o quieres guardarla? Arrastra ${N('C2')} a una <b>parte vacía de la zona de armas</b> para luchar sin arma. Recibes todo su valor: 2.`,text:()=>`No weapon fits, or you want to save one? Drag the ${N('C2')} into an <b>empty part of the weapon area</b> to fight it with no weapon. You take its full value: 2.`,allow:{card:'C2',zone:'fists'},hl:['card:C2','wrow'],ghost:['card:C2','wrow']},
+ {es:()=>`¡Bien! Haz clic en el <b>mazo</b> para repartir otra vez.`,text:()=>`Nice. Click the <b>deck</b> to deal again.`,allow:{deal:true},hl:['deck']},
+ {es:()=>`<b>J, Q, K y A son jefes</b> que valen de 11 a 14 y llegan bajo un foco de luz. Guarda tus armas fuertes para ellos. ¿Te tocó una mala mano? <b>Cambiar mano</b> cambia las cuatro cartas antes de tocar ninguna (no dos veces seguidas), y <b>Reiniciar</b> reparte una partida nueva.`,text:()=>`<b>J, Q, K and A are bosses</b> worth 11 to 14, and they arrive in a spotlight. Save strong weapons for them. Stuck with a bad hand? <b>Mulligan</b> swaps all four cards before you touch any (not twice in a row), and <b>Restart</b> deals a whole new game.`,btn:'finishTut',hl:['mul','restart']}];
+let ghostEl=null,ghostAnim=null;
+function stopGhost(){if(ghostAnim)ghostAnim.cancel();if(ghostEl)ghostEl.remove();ghostEl=ghostAnim=null}
+function tutTarget(k){
+  if(k.startsWith('card:'))return document.querySelector(`#field [data-id="${k.slice(5)}"]`);
+  if(k.startsWith('w:')){const c=document.querySelector(`#weapons [data-id="${k.slice(2)}"]`);return c&&c.closest('.wstack')}
+  return{wrow:$('wrow'),hp:$('hp'),grave:$('grave').querySelector('.box'),deck:$('deck').querySelector('.box'),mul:$('mulBtn'),restart:$('restartBtn')}[k];
+}
+function tutUI(){
+  document.querySelectorAll('.tut-hl').forEach(e=>e.classList.remove('tut-hl'));
+  const st=S&&S.tut!=null&&!S.over?TUT[S.tut]:null;
+  if(!st){$('coach').classList.remove('show');stopGhost();return}
+  $('coach').classList.add('show');$('coachN').textContent=t('coachN',S.tut+1,TUT.length);$('coachT').innerHTML=(lang==='es'?st.es:st.text)();
+  $('coachNext').hidden=!st.btn;$('coachNext').textContent=st.btn?t(st.btn):'';
+  (st.hl||[]).forEach(k=>{const e=tutTarget(k);e&&e.classList.add('tut-hl')});
+  $('coach').classList.toggle('top',mode==='phone'&&(st.hl||[]).some(k=>{const e=tutTarget(k);if(!e)return false;const r=e.getBoundingClientRect();return r.top+r.height/2>innerHeight*.62}));
+  stopGhost();
+  if(st.ghost&&!lock)setTimeout(()=>{if(!S||TUT[S.tut]!==st||drag||lock)return;
+    const a=tutTarget(st.ghost[0]),b=tutTarget(st.ghost[1]);if(!a||!b)return;
+    const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+    ghostEl=a.cloneNode(true);ghostEl.classList.remove('tut-hl');ghostEl.classList.add('ghost');Object.assign(ghostEl.style,{left:ra.left+'px',top:ra.top+'px',width:ra.width+'px',height:ra.height+'px'});document.body.appendChild(ghostEl);
+    const dx=rb.left+rb.width/2-(ra.left+ra.width/2),dy=rb.top+Math.min(rb.height/2,ra.height*.6)-(ra.top+ra.height/2);
+    ghostAnim=ghostEl.animate([{transform:'none',opacity:0},{transform:'translateY(-8px) scale(1.04)',opacity:.75,offset:.15},{transform:`translate(${dx}px,${dy}px) scale(.9)`,opacity:.6,offset:.75},{transform:`translate(${dx}px,${dy}px) scale(.9)`,opacity:0}],{duration:2200,delay:300,iterations:Infinity,easing:'ease-in-out'});
+  },450);
+}
+function coachNudge(){$('coach').animate([{transform:'none'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:300})}
+function tutAllow(c,z){
+  const st=TUT[S.tut];if(!st)return null;
+  if(st.fail)return c.id===st.fail.card?t('taMS'):t('taFirst',nameOf(TUT_C(st.fail.card)));
+  const a=st.allow;if(!a)return t('tutRead');
+  if(a.deal)return t('taDeal');
+  if(c.id!==a.card)return t('taUse',nameOf(TUT_C(a.card)));
+  if(z.t!==a.zone||(a.w&&S.weapons[z.wi]?.c.id!==a.w))return t('taTarget');
+  return null;
+}
+const TUT_C=id=>({id,s:id[0],r:id.slice(1)});
+function tutAdvance(){if(!S||S.tut==null)return;S.tut++;if(S.tut>=TUT.length){S.tut=null;tutUI();show('tutEnd');sfx.win();return}render()}
+function tutDone(){if(S&&S.tut!=null&&TUT[S.tut]&&(TUT[S.tut].allow))setTimeout(tutAdvance,700)}
+function tutFail(c,z){const st=S.tut!=null&&TUT[S.tut];if(st&&st.fail&&c.id===st.fail.card&&z.t==='weapon'&&S.weapons[+z.el.dataset.w]?.c.id===st.fail.w)setTimeout(tutAdvance,900)}
+$('coachNext').onclick=()=>{actx();tutAdvance()};
+$('coachSkip').onclick=()=>{S.tut=null;tutUI();show('tutEnd')};
+$('goStd').onclick=()=>{diff='std';store.set('diff',diff);hide('tutEnd');newGame()};
+$('goHc').onclick=()=>{diff='hc';store.set('diff',diff);hide('tutEnd');newGame()};
+
+/* ---------- menus ---------- */
+function show(id){$(id).classList.add('show')}
+function hide(id){$(id).classList.remove('show')}
+document.querySelectorAll('#start [data-mode]').forEach(b=>b.onclick=()=>{actx();mode=b.dataset.mode;store.set('mode',mode);$('stepDev').hidden=true;$('stepDiff').hidden=false;$('startBack').hidden=false});
+document.querySelectorAll('#start [data-diff]').forEach(b=>b.onclick=()=>{actx();diff=b.dataset.diff;store.set('diff',diff);started=true;hide('start');newGame()});
+$('startBack').onclick=()=>{if(!$('stepHc').hidden){$('stepHc').hidden=true;$('stepDiff').hidden=false;return}$('stepDev').hidden=false;$('stepDiff').hidden=true;$('startBack').hidden=true};
+$('hcGroup').onclick=()=>{actx();$('stepDiff').hidden=true;$('stepHc').hidden=false};
+$('startRules').onclick=()=>show('rules');
+$('rulesClose').onclick=()=>hide('rules');
+$('menuBtn').onclick=()=>{closePop();render();show('menu')};
+$('mResume').onclick=()=>hide('menu');
+$('mRestart').onclick=()=>{hide('menu');newGame()};
+$('restartBtn').onclick=()=>{actx();if(!started)return;closeAll();newGame();toast(S.tut!=null?t('tutRestart'):t('newShuffle'),1600)};
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+$('mLang').onclick=()=>setLang(lang==='en'?'es':'en');
+$('mTut').onclick=()=>{diff='tut';hide('menu');newGame()};
+$('mStd').onclick=()=>{diff='std';store.set('diff',diff);hide('menu');newGame()};
+$('mHc').onclick=()=>{diff='hc';store.set('diff',diff);hide('menu');newGame()};
+$('mSc').onclick=()=>{diff='sc';store.set('diff',diff);hide('menu');newGame()};
+$('mMu').onclick=()=>{diff='mu';store.set('diff',diff);hide('menu');newGame()};
+$('mSg').onclick=()=>{diff='sg';store.set('diff',diff);hide('menu');newGame()};
+document.querySelectorAll('.sgimg').forEach(i=>i.src=SG_BACK);
+document.querySelectorAll('.muimg').forEach(i=>i.src=MU_BACK);
+document.querySelectorAll('.scimg').forEach(i=>i.src=SC_BACK);
+$('mRules').onclick=()=>{hide('menu');show('rules')};
+$('mSound').onclick=$('sndBtn').onclick=()=>{snd.on=!snd.on;store.set('sound',snd.on);render();if(snd.on)sfx.pick()};
+$('mMode').onclick=()=>{mode=mode==='pc'?'phone':'pc';store.set('mode',mode);hide('menu');render()};
+$('mulBtn').onclick=()=>{actx();mulligan()};
+$('retry').onclick=()=>{hide('end');newGame()};
+$('endMenu').onclick=()=>{closeAll();started=false;$('stepDev').hidden=true;$('stepHc').hidden=true;$('stepDiff').hidden=false;$('startBack').hidden=false;$('start').scrollTop=0;show('start')};
+addEventListener('resize',()=>{if(started)render()});
+
+/* Hard Core rules list */
+function buildHcRules(){$('sgRules').innerHTML=`<li>${t('sgIntro')}</li>`+Object.entries(SGBL()).map(([id,[n,x]])=>`<li><b>${id==='LK'?t('lich')+' (50)':nameOf(TUT_C(id),'sg2')+' ('+id.slice(1)+SYM[id[0]]+')'}</b> · ${n}: ${x}</li>`).join('')+`<li><b style="color:#ffe3a0">${t('boonsH')}</b> · ${t('boonsRule')}</li><li><b style="color:#ffe3a0">${nameOf(TUT_C('SK'),'sg')}</b> · ${BOONL().sk[1]}</li>`+[['BANE',SGSPL().BANE],['stone',SGITL().stone],['water',SGITL().water]].map(([k,[n,x]])=>`<li><b style="color:#cfe6ff">${n}</b> · ${x}</li>`).join('');$('muRules').innerHTML=`<li>${t('muIntro')}</li>`+Object.entries(MUBL()).filter(([id])=>id.length===2).map(([id,[n,x]])=>`<li><b>${nameOf(TUT_C(id),'mu')} (${id.slice(1)}${SYM[id[0]]})</b> · ${n}: ${x}</li>`).join('')+Object.entries(MUSPL()).map(([id,[n,x]])=>`<li><b style="color:#ffe3a0">${id.slice(1)}${SYM[id[0]]} ${nameOf(TUT_C(id),'mu')}</b> · ${n}: ${x}</li>`).join('');$('scRules').innerHTML=`<li>${t('scIntro')}</li>`+Object.entries(SCBL()).map(([id,[n,x]])=>`<li><b>${nameOf(TUT_C(id),'sc')} (${id.slice(1)}${SYM[id[0]]})</b> · ${n}: ${x}</li>`).join('')+Object.entries(SCSPL()).map(([id,[n,x]])=>`<li><b style="color:#ffe3a0">${id.slice(1)}${SYM[id[0]]} ${nameOf(TUT_C(id),'sc')}</b> · ${n}: ${x}</li>`).join('');
+  $('hcRules').innerHTML=`<li>${t('hcIntro')}</li>`+
+  Object.entries(BOSSL()).map(([id,[n,x]])=>`<li><b>${nameOf(TUT_C(id),'classic')} (${id.slice(1)}${SYM[id[0]]})</b> · ${n}: ${x}</li>`).join('')+
+  Object.entries(SPECIALL()).map(([id,[n,x]])=>`<li><b style="color:#ffe3a0">${id.slice(1)}${SYM[id[0]]} ${nameOf(TUT_C(id),'classic')}</b> · ${n}: ${x}</li>`).join('')}
+
+/* start-screen fan of sample cards */
+$('fan').innerHTML=['C10','SK','D10','H10','CA','SA'].map((k,i,a)=>{const m=(i-(a.length-1)/2);return`<div style="background-image:url(${CARD_IMG[k]});transform:translateX(-50%) rotate(${m*9}deg) translateY(${Math.abs(m)*8}px)"></div>`}).join('');
+
+applyLang();
+/* survive page reloads mid-game */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,mode,started,diff}));
+const boot=d=>{if(d&&d.S&&d.started){S=Object.assign({hard:false,sc:false,mu:false,sg:false,ph:1,kq:0,sid:0,uther:false,lkDead:false,boons:{},lkAwake:false,lkDeals:0,lkPend:null,seen:{},lust:0,hexW:null,totem:false,cookPend:false,chalT:0,tide:0,rage:{},mid:0,pearlFx:false,maxHp:10,shield:0,chal:0,silence:0,whirl:null,siphon:0,mogUsed:false,mogImm:0,hid:0,red:{},hex:0,hot:0,ktBack:false},d.S);S.weapons.forEach(w=>{if(w.lastV===undefined||(S.hard&&w.stack.length&&w.lastV<w.stack[w.stack.length-1].v)){const l=w.stack[w.stack.length-1];w.lastV=l?l.v:null}w.frozen=w.frozen||0;w.charm=!!w.charm});mode=d.mode||mode;diff=d.diff||diff;started=true;hide('start');shownHP=S.hp;render();if(S.over)endGame(S.won)}};
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
+}
+</script>
+</body>
+</html>
